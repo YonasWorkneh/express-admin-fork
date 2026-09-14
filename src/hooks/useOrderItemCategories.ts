@@ -6,8 +6,9 @@ import {
   deleteOrderItemCategory,
 } from "@/lib/api/orderItemCategories";
 import type { CreateOrderItemCategoryInput } from "@/types/orderCategories";
+import { queryKeys } from "@/lib/queryKeys";
 
-const QUERY_KEY = ["orderItemCategories"] as const;
+const QUERY_KEY = queryKeys.orderItemCategories;
 
 export function useOrderItemCategories() {
   return useQuery({

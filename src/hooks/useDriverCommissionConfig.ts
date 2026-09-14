@@ -12,10 +12,11 @@ import type {
   DriverCommissionRow,
   PricingServiceType,
 } from "@/types/driverCommission";
+import { queryKeys } from "@/lib/queryKeys";
 
 export function useFleetVehicleTypesQuery() {
   return useQuery({
-    queryKey: ["fleetVehicleTypes"],
+    queryKey: queryKeys.fleetVehicleTypes,
     queryFn: fetchFleetVehicleTypes,
     staleTime: 5 * 60 * 1000,
   });
@@ -24,7 +25,7 @@ export function useFleetVehicleTypesQuery() {
 /** Public vehicle types for order flow (GET /fleet/type/public). */
 export function usePublicFleetVehicleTypesQuery() {
   return useQuery({
-    queryKey: ["fleetPublicVehicleTypes"],
+    queryKey: queryKeys.fleetPublicVehicleTypes,
     queryFn: fetchFleetPublicVehicleTypes,
     staleTime: 5 * 60 * 1000,
   });
@@ -34,7 +35,7 @@ export function usePublicFleetVehicleTypesQuery() {
 export function useFleetVehicleTypesForServiceTypeQuery(serviceTypeId: string) {
   const id = serviceTypeId.trim();
   return useQuery({
-    queryKey: ["fleetVehicleTypesConfigured", id] as const,
+    queryKey: queryKeys.fleetVehicleTypesConfigured(id),
     queryFn: () => fetchFleetVehicleTypesConfiguredForServiceType(id),
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
@@ -46,7 +47,7 @@ export function useDriverCommissionConfigQuery(
   enabled: boolean,
 ) {
   return useQuery({
-    queryKey: ["driverCommissionConfig", serviceTypeId] as const,
+    queryKey: queryKeys.driverCommissionConfig(serviceTypeId),
     queryFn: () => fetchDriverCommissionConfig(serviceTypeId),
     enabled: enabled && Boolean(serviceTypeId.trim()),
   });
@@ -66,7 +67,7 @@ export function useSaveDriverCommissionConfig() {
     }) => saveDriverCommissionConfig(serviceType, rows, resourceId),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ["driverCommissionConfig"],
+        queryKey: queryKeys.driverCommissionConfigAll,
       });
     },
   });

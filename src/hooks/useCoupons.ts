@@ -5,8 +5,9 @@ import {
   deactivateCoupon,
   type UpdateCouponInput,
 } from "@/lib/api/payment";
+import { queryKeys } from "@/lib/queryKeys";
 
-export const COUPONS_QUERY_KEY = ["paymentCoupons"] as const;
+export const COUPONS_QUERY_KEY = queryKeys.coupons;
 
 export function useCoupons() {
   return useQuery({

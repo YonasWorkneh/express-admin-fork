@@ -4,6 +4,7 @@ import {
   customerDisplayName,
   getCustomerById,
 } from "@/lib/api/customers";
+import { queryKeys } from "@/lib/queryKeys";
 
 /**
  * Resolve customer display names for a set of customer ids
@@ -21,7 +22,7 @@ export function useCustomerNamesByIds(ids: Array<string | null | undefined>) {
 
   const queries = useQueries({
     queries: uniqueIds.map((id) => ({
-      queryKey: ["customer", "filter", "id", id] as const,
+      queryKey: queryKeys.customerById(id),
       queryFn: () => getCustomerById(id),
       staleTime: 5 * 60 * 1000,
     })),

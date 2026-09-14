@@ -1,72 +1,47 @@
 import { io, Socket } from "socket.io-client";
+import { API_BASE_URL } from "@/lib/api/config";
 
-// Get base URL from the API configuration
-// This should match the baseURL in api.ts
-const BASE_URL = "http://196.189.237.132";
+/**
+ * Socket server URL. Set VITE_SOCKET_URL when realtime is served from a
+ * different host than the REST API; otherwise the API host is used.
+ */
+const SOCKET_URL: string = import.meta.env.VITE_SOCKET_URL || API_BASE_URL;
 
 let socket: Socket | null = null;
 
-/**
- * Initialize socket connection with JWT authentication
- * @param token - JWT access token
- * @returns Socket instance
- */
+/** Open a socket authenticated with the given JWT, replacing any existing one. */
 export const initializeSocket = (token: string): Socket => {
-  // Disconnect existing socket if any
-  if (socket?.connected) {
-    socket.disconnect();
-  }
+  disconnectSocket();
 
-  // Create new socket connection with authentication
-  socket = io(BASE_URL, {
-    auth: {
-      token: token,
-    },
+  socket = io(SOCKET_URL, {
+    auth: { token },
     transports: ["websocket", "polling"],
     reconnection: true,
     reconnectionDelay: 1000,
     reconnectionAttempts: 5,
   });
 
-  // Connection event handlers
-  socket.on("connect", () => {
-    console.log("Socket connected:", socket?.id);
-  });
-
-  socket.on("disconnect", (reason) => {
-    console.log("Socket disconnected:", reason);
-  });
-
-  socket.on("connect_error", (error) => {
-    console.error("Socket connection error:", error);
-  });
+  if (import.meta.env.DEV) {
+    socket.on("connect_error", (error) => {
+      console.warn("Socket connection error:", error.message);
+    });
+  }
 
   return socket;
 };
 
 /**
- * Get the current socket instance
- * @returns Socket instance or null
+ * Use a refreshed token for future (re)connections without dropping the
+ * current connection.
  */
-export const getSocket = (): Socket | null => {
-  return socket;
+export const updateSocketToken = (token: string): void => {
+  if (socket) socket.auth = { token };
 };
 
-/**
- * Disconnect the socket
- */
 export const disconnectSocket = (): void => {
   if (socket) {
+    socket.removeAllListeners();
     socket.disconnect();
     socket = null;
   }
-};
-
-/**
- * Reconnect socket with new token (useful after token refresh)
- * @param token - New JWT access token
- */
-export const reconnectSocket = (token: string): void => {
-  disconnectSocket();
-  initializeSocket(token);
 };

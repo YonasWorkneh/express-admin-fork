@@ -4,10 +4,11 @@ import {
   type OrderReportFilters,
   type OrderReportResponse,
 } from "@/lib/api/report";
+import { queryKeys } from "@/lib/queryKeys";
 
 export const useOrderReport = (filters: OrderReportFilters) => {
   return useQuery<OrderReportResponse, Error>({
-    queryKey: ["orderReportDetailed", filters],
+    queryKey: queryKeys.orderReport(filters),
     queryFn: () => fetchOrderReportDetailed(filters),
     staleTime: 5 * 60 * 1000,
   });

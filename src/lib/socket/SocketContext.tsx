@@ -1,112 +1,67 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Socket } from "socket.io-client";
-import { initializeSocket, getSocket, disconnectSocket, reconnectSocket } from "./socket";
+import type { Socket } from "socket.io-client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAppSelector } from "@/store/hooks";
 import type { Notification } from "@/types/types";
+import { disconnectSocket, initializeSocket, updateSocketToken } from "./socket";
+import { queryKeys } from "@/lib/queryKeys";
 
 interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
-  notifications: Notification[];
-  addNotification: (notification: Notification) => void;
 }
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
-interface SocketProviderProps {
-  children: ReactNode;
-}
+/**
+ * Owns the socket connection. It follows the access token in the auth store:
+ * connects after login or session restore, keeps the token current across
+ * refreshes, and disconnects on logout.
+ */
+export const SocketProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const hasToken = Boolean(accessToken);
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
 
-export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
 
   useEffect(() => {
-    // Get token from localStorage
-    const token = localStorage.getItem("accessToken");
+    const token = tokenRef.current;
+    if (!hasToken || !token) return;
 
-    if (!token) {
-      console.log("No access token found, skipping socket initialization");
-      return;
-    }
+    const instance = initializeSocket(token);
+    setSocket(instance);
 
-    // Initialize socket
-    const socketInstance = initializeSocket(token);
-    setSocket(socketInstance);
-
-    // Set up connection status listeners
-    socketInstance.on("connect", () => {
-      console.log("Socket connected");
-      setIsConnected(true);
+    instance.on("connect", () => setIsConnected(true));
+    instance.on("disconnect", () => setIsConnected(false));
+    instance.on("notification.driver", (notification: Notification) => {
+      queryClient.setQueryData<Notification[]>(
+        queryKeys.realtimeNotifications,
+        (prev = []) => [notification, ...prev],
+      );
     });
 
-    socketInstance.on("disconnect", () => {
-      console.log("Socket disconnected");
-      setIsConnected(false);
-    });
-
-    // Listen for driver notifications
-    socketInstance.on("notification.driver", (notification: Notification) => {
-      console.log("Received driver notification:", notification);
-      setNotifications((prev) => [notification, ...prev]);
-    });
-
-    // Cleanup on unmount
     return () => {
-      socketInstance.off("connect");
-      socketInstance.off("disconnect");
-      socketInstance.off("notification.driver");
       disconnectSocket();
+      setSocket(null);
+      setIsConnected(false);
     };
-  }, []);
+  }, [hasToken, queryClient]);
 
-  // Listen for token changes and reconnect if needed
   useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === "accessToken" && e.newValue) {
-        // Token was updated, reconnect socket
-        reconnectSocket(e.newValue);
-        const newSocket = getSocket();
-        if (newSocket) {
-          setSocket(newSocket);
-        }
-      } else if (e.key === "accessToken" && !e.newValue) {
-        // Token was removed, disconnect socket
-        disconnectSocket();
-        setSocket(null);
-        setIsConnected(false);
-      }
-    };
+    if (accessToken) updateSocketToken(accessToken);
+  }, [accessToken]);
 
-    window.addEventListener("storage", handleStorageChange);
+  const value = useMemo(() => ({ socket, isConnected }), [socket, isConnected]);
 
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-    };
-  }, []);
-
-  const addNotification = (notification: Notification) => {
-    setNotifications((prev) => [notification, ...prev]);
-  };
-
-  return (
-    <SocketContext.Provider
-      value={{
-        socket,
-        isConnected,
-        notifications,
-        addNotification,
-      }}
-    >
-      {children}
-    </SocketContext.Provider>
-  );
+  return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
 };
 
-/**
- * Hook to use socket context
- */
+// eslint-disable-next-line react-refresh/only-export-components -- context hook lives with its provider
 export const useSocket = (): SocketContextType => {
   const context = useContext(SocketContext);
   if (context === undefined) {

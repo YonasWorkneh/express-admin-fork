@@ -4,13 +4,27 @@ import {
   markNotificationAsRead,
 } from "@/lib/api/notification";
 import type { Notification, NotificationListResponse } from "@/types/types";
-import { useSocket } from "@/lib/socket/SocketContext";
+import { queryKeys } from "@/lib/queryKeys";
 
-const NOTIFICATIONS_QUERY_KEY = ["notifications"] as const;
+const NOTIFICATIONS_QUERY_KEY = queryKeys.notifications;
 
 export const useNotifications = () => {
   const queryClient = useQueryClient();
-  const { notifications: realtimeNotifications, addNotification } = useSocket();
+
+  // Pushed into the cache by SocketProvider; never fetched.
+  const { data: realtimeNotifications = [] } = useQuery<Notification[]>({
+    queryKey: queryKeys.realtimeNotifications,
+    queryFn: () => [],
+    enabled: false,
+    initialData: [],
+  });
+
+  const addNotification = (notification: Notification) => {
+    queryClient.setQueryData<Notification[]>(
+      queryKeys.realtimeNotifications,
+      (prev = []) => [notification, ...prev],
+    );
+  };
 
   // Initial / paginated notifications from REST API
   const notificationsQuery = useQuery<NotificationListResponse, Error>({
@@ -36,6 +50,10 @@ export const useNotifications = () => {
             },
           };
         }
+      );
+      queryClient.setQueryData<Notification[]>(
+        queryKeys.realtimeNotifications,
+        (old = []) => old.map((n) => (n.id === id ? { ...n, read: true } : n)),
       );
     },
   });

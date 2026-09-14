@@ -9,8 +9,9 @@ import type {
   CreateServiceTypeInput,
   UpdateServiceTypeInput,
 } from "@/types/serviceTypes";
+import { queryKeys } from "@/lib/queryKeys";
 
-const QUERY_KEY = ["serviceTypes"] as const;
+const QUERY_KEY = queryKeys.serviceTypes;
 
 export function useServiceTypes() {
   return useQuery({
