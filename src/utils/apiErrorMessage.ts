@@ -69,3 +69,18 @@ export function getUserFacingApiError(
 
   return text;
 }
+
+/**
+ * The backend's `message` from a failed API call, or undefined when there is
+ * none (network error, non-API error). Array messages are joined.
+ * Use as: `toast.error(getApiErrorMessage(error) || "Something went wrong")`.
+ */
+export function getApiErrorMessage(error: unknown): string | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const message: unknown = error.response?.data?.message;
+  if (typeof message === "string") return message || undefined;
+  if (Array.isArray(message)) {
+    return message.filter((m) => typeof m === "string").join(", ") || undefined;
+  }
+  return undefined;
+}

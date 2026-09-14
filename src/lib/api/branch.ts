@@ -9,7 +9,7 @@ export interface ListBranchesParams {
   page?: number;
   pageSize?: number;
   search?: string;
-  filter?: string | Record<string, any>;
+  filter?: string | Record<string, unknown>;
   sort?: string;
 }
 
