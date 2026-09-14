@@ -6,6 +6,10 @@
 
 @theme {
   --font-text: "Poppins", serif;
+  /* Brand palette: use bg-brand, text-brand, hover:bg-brand-hover, text-brand-accent… */
+  --color-brand: #ee1e21;
+  --color-brand-hover: #cc1a1c;
+  --color-brand-accent: #fadf4b;
   --color-blue: #336699;
   --color-darkblue: #1b56fd;
   --color-lightblue: #3f72af;
@@ -27,19 +31,19 @@ html::-webkit-scrollbar-track {
 }
 
 html::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #EE1E21, #a51416);
+  background: linear-gradient(180deg, var(--color-brand), #a51416);
   border-radius: 9999px;
   transition: background 0.3s ease-in-out;
 }
 
 html::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #cc1a1c, #8b1012);
+  background: linear-gradient(180deg, var(--color-brand-hover), #8b1012);
 }
 
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #EE1E21 #dbe2ef;
+  scrollbar-color: var(--color-brand) #dbe2ef;
 }
 
 @theme inline {
@@ -88,18 +92,18 @@ html::-webkit-scrollbar-thumb:hover {
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #EE1E21;
-  --primary-foreground: #FADF4B;
-  --secondary: #FADF4B;
+  --primary: var(--color-brand);
+  --primary-foreground: var(--color-brand-accent);
+  --secondary: var(--color-brand-accent);
   --secondary-foreground: #111827;
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: #FADF4B;
+  --accent: var(--color-brand-accent);
   --accent-foreground: #111827;
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: #EE1E21;
+  --ring: var(--color-brand);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
