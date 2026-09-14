@@ -11,16 +11,13 @@ import { saveAs } from "file-saver";
 export function exportToExcel<T>(
   fileName: string,
   data: T[],
-  formatFn?: (item: T) => any
+  formatFn?: (item: T) => unknown
 ) {
   if (!data || data.length === 0) {
     alert("No data to export");
     return;
   }
-
-  console.log("formatFn", formatFn);
   const formattedData = formatFn ? data.map(formatFn) : data;
-  console.log("formattedData", formattedData);
 
   const worksheet = XLSX.utils.json_to_sheet(formattedData);
   const workbook = XLSX.utils.book_new();

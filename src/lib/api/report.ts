@@ -136,15 +136,7 @@ export const fetchDashboardCustomers = async (
 ): Promise<DashboardCustomersReportResponse> => {
   try {
     const payload = buildDashboardCustomersPayload(filters);
-    console.log(
-      "Dashboard Customers Report — request payload:",
-      JSON.stringify(payload, null, 2),
-    );
     const response = await api.post("/report/dashboard/customers", payload);
-    console.log(
-      "Dashboard Customers Report — full HTTP response body:",
-      JSON.stringify(response.data, null, 2),
-    );
     const raw = response.data?.data ?? response.data;
     return normalizeDashboardCustomersResponse(raw);
   } catch (error: unknown) {
@@ -251,7 +243,7 @@ export const exportOrderReportPdf = async (
       responseType: "blob",
     });
     const blob = response.data as Blob;
-    const ct = (response.headers["content-type"] ?? "").toLowerCase();
+    const ct = String(response.headers["content-type"] ?? "").toLowerCase();
     if (ct.includes("application/json")) {
       const msg = await parseBlobErrorMessage(blob);
       throw new Error(msg ?? "Failed to export order report");
@@ -278,7 +270,7 @@ export const exportRevenueReportPdf = async (
       responseType: "blob",
     });
     const blob = response.data as Blob;
-    const ct = (response.headers["content-type"] ?? "").toLowerCase();
+    const ct = String(response.headers["content-type"] ?? "").toLowerCase();
     if (ct.includes("application/json")) {
       const msg = await parseBlobErrorMessage(blob);
       throw new Error(msg ?? "Failed to export revenue report");
@@ -302,13 +294,6 @@ export const fetchDashboardMetrics = async (
   try {
     const response = await api.post("/report/dashboard/metrics", filters);
 
-    console.log(
-      "Dashboard Metrics Full Response:",
-      JSON.stringify(response.data, null, 2),
-    );
-    console.log("Dashboard Metrics Data:", response.data);
-    console.log("Dashboard Metrics Data.data:", response.data.data);
-
     return response.data.data || response.data;
   } catch (error: unknown) {
     throw new Error(getUserFacingApiError(error, "Failed to load dashboard metrics"));
@@ -322,11 +307,6 @@ export const fetchOrderReportDetailed = async (
     const payload = buildOrderReportPayload(filters);
 
     const response = await api.post("/report/orders/detailed", payload);
-
-    console.log(
-      "Order Detailed Report Full Response:",
-      JSON.stringify(response.data, null, 2),
-    );
 
     const raw = response.data.data ?? response.data;
     if (Array.isArray(raw)) {
@@ -412,17 +392,9 @@ export const fetchBranchOrderReportDetailed = async (
 ): Promise<BranchOrderReportResponse> => {
   try {
     const payload = buildBranchOrderReportPayload(branchId, filters);
-    console.log(
-      "Branch Order Detailed Report — request payload:",
-      JSON.stringify(payload, null, 2),
-    );
     const response = await api.post(
       "/report/branch/order/detailed",
       payload,
-    );
-    console.log(
-      "Branch Order Detailed Report — full HTTP response body:",
-      JSON.stringify(response.data, null, 2),
     );
     const raw = response.data?.data ?? response.data;
     return normalizeBranchOrderReportResponse(raw);
@@ -445,11 +417,6 @@ export const fetchRevenueReport = async (
     const payload = buildRevenueReportPayload(filters);
 
     const response = await api.post("/report/revenue/detailed", payload);
-
-    console.log(
-      "Revenue Report Full Response:",
-      JSON.stringify(response.data, null, 2),
-    );
 
     return response.data.data ?? response.data;
   } catch (error: unknown) {
