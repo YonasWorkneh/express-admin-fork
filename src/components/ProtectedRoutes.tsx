@@ -1,24 +1,20 @@
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useAppSelector } from "@/store/hooks";
 
+/**
+ * Root route guard: signed-out users only see the login page ("/"), and
+ * signed-in users skip it and go to the dashboard.
+ */
 export default function ProtectedRoutes() {
-  const accessToken = localStorage.getItem("accessToken");
-  const refreshToken = localStorage.getItem("refreshToken");
-  const hasSession = Boolean(accessToken || refreshToken);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [mounted, setMounted] = useState(false);
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+  const { pathname } = useLocation();
 
-  useEffect(() => {
-    if (hasSession && location.pathname === "/") {
-      navigate("/dashboard", { replace: true });
-    } else if (!hasSession) {
-      navigate("/", { replace: true });
-    }
-    setMounted(true);
-  }, [navigate, hasSession, location.pathname]);
-
-  if (!mounted) return null;
+  if (isAuthenticated && pathname === "/") {
+    return <Navigate to="/dashboard" replace />;
+  }
+  if (!isAuthenticated && pathname !== "/") {
+    return <Navigate to="/" replace />;
+  }
 
   return <Outlet />;
 }

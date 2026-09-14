@@ -36,6 +36,13 @@ const authSlice = createSlice({
       state.refreshToken = action.payload.refreshToken;
       state.isAuthenticated = true;
     },
+    tokensRefreshed: (
+      state,
+      action: PayloadAction<{ accessToken: string; refreshToken: string }>
+    ) => {
+      state.accessToken = action.payload.accessToken;
+      state.refreshToken = action.payload.refreshToken;
+    },
     setRole: (state, action: PayloadAction<Role | null>) => {
       state.role = action.payload;
       if (state.user) {
@@ -69,7 +76,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { setCredentials, setRole, logout, hydrateAuth } =
+export const { setCredentials, tokensRefreshed, setRole, logout, hydrateAuth } =
   authSlice.actions;
 
 export default authSlice.reducer;

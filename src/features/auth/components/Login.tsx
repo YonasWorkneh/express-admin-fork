@@ -29,6 +29,7 @@ import type { LoginResponse } from "@/types/auth";
 import { toast } from "react-hot-toast";
 import { useAppDispatch } from "@/store/hooks";
 import { setCredentials } from "@/features/auth/authSlice";
+import { saveSession } from "@/features/auth/session";
 import {
   loginRequiresPasswordChange,
   loginHasAuthenticatedTokens,
@@ -124,23 +125,19 @@ const Login = () => {
     setStatus("success");
     setMessage(data.message);
 
-    localStorage.setItem("accessToken", data.data.tokens.accessToken);
-    localStorage.setItem("refreshToken", data.data.tokens.refreshToken);
-    localStorage.setItem("user", JSON.stringify(data.data.user));
+    const session = {
+      user: data.data.user,
+      accessToken: data.data.tokens.accessToken,
+      refreshToken: data.data.tokens.refreshToken,
+    };
+    saveSession(session);
 
-    if (data.data.user.role) {
-      localStorage.setItem("role", JSON.stringify(data.data.user.role));
-    }
-
-    dispatch(
-      setCredentials({
-        user: data.data.user,
-        accessToken: data.data.tokens.accessToken,
-        refreshToken: data.data.tokens.refreshToken,
-      }),
-    );
-
-    setTimeout(() => navigate("/dashboard"), 1500);
+    // Keep the success state on screen briefly. Signing in to the store is what
+    // moves the user off the login page, so it happens with the navigation.
+    setTimeout(() => {
+      dispatch(setCredentials(session));
+      navigate("/dashboard");
+    }, 1500);
     toast.success(data.message);
   };
 
@@ -383,10 +380,10 @@ const Login = () => {
         </video>
 
         {/* Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#EE1E21]/80 to-[#cc1a1c]/70" />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/80 to-brand-hover/70" />
 
         {/* Content */}
-        <div className="relative z-10 flex flex-col justify-center items-center text-[#FADF4B] p-12">
+        <div className="relative z-10 flex flex-col justify-center items-center text-brand-accent p-12">
           <div className="text-center max-w-md">
             <motion.h1
               className="text-5xl font-bold mb-14 mt-10 ml-3"
@@ -434,7 +431,7 @@ const Login = () => {
                 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <IoCar className="h-5 w-5 text-[#FADF4B]" />
+                <IoCar className="h-5 w-5 text-brand-accent" />
                 <span className="text-xl">Fast Delivery Network</span>
               </motion.div>
               <motion.div
@@ -468,11 +465,11 @@ const Login = () => {
             transition={{ duration: 0.6, ease: "easeOut" }}
           >
             <motion.div
-              className="bg-[#EE1E21] rounded-2xl p-3"
+              className="bg-brand rounded-2xl p-3"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              <IoCar className="h-8 w-8 text-[#FADF4B]" />
+              <IoCar className="h-8 w-8 text-brand-accent" />
             </motion.div>
             <span className="ml-3 text-2xl font-bold text-gray-900">
               Express Service
@@ -522,7 +519,7 @@ const Login = () => {
                   : status === "error"
                     ? "bg-red-50 text-red-700 border-red-200"
                     : authStep === "confirmEmail"
-                      ? "bg-[#EE1E21]/5 text-gray-900 border-[#EE1E21]/20"
+                      ? "bg-brand/5 text-gray-900 border-brand/20"
                       : "bg-gray-50 text-gray-800 border-gray-200"
               }`}
               initial={{ opacity: 0, y: -10, scale: 0.95 }}
@@ -547,7 +544,7 @@ const Login = () => {
                   aria-selected={signInTab === "email"}
                   className={`flex-1 rounded-md py-2.5 px-3 text-sm font-medium transition-colors cursor-pointer ${
                     signInTab === "email"
-                      ? "bg-[#EE1E21] text-[#FADF4B] shadow-sm"
+                      ? "bg-brand text-brand-accent shadow-sm"
                       : "text-gray-700 hover:bg-gray-50"
                   }`}
                   onClick={() => {
@@ -564,7 +561,7 @@ const Login = () => {
                   aria-selected={signInTab === "phone"}
                   className={`flex-1 rounded-md py-2.5 px-3 text-sm font-medium transition-colors cursor-pointer ${
                     signInTab === "phone"
-                      ? "bg-[#EE1E21] text-[#FADF4B] shadow-sm"
+                      ? "bg-brand text-brand-accent shadow-sm"
                       : "text-gray-700 hover:bg-gray-50"
                   }`}
                   onClick={() => {
@@ -608,7 +605,7 @@ const Login = () => {
                         type="email"
                         placeholder="Enter your email"
                         {...registerCredentials("email")}
-                        className={`w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#EE1E21] focus:border-transparent ${
+                        className={`w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-transparent ${
                           credentialErrors.email && credentialTouched.email
                             ? "border-red-500 focus:ring-red-500"
                             : "border-gray-300"
@@ -649,7 +646,7 @@ const Login = () => {
                         type={showPassword ? "text" : "password"}
                         placeholder="Enter your password"
                         {...registerCredentials("password")}
-                        className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#EE1E21] focus:border-transparent ${
+                        className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-transparent ${
                           credentialErrors.password &&
                           credentialTouched.password
                             ? "border-red-500 focus:ring-red-500"
@@ -710,7 +707,7 @@ const Login = () => {
                     <div className="text-sm">
                       <motion.a
                         href="#"
-                        className="font-medium text-[#EE1E21] hover:text-[#cc1a1c]"
+                        className="font-medium text-brand hover:text-brand-hover"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         transition={{ duration: 0.2 }}
@@ -724,10 +721,10 @@ const Login = () => {
                   <motion.button
                     type="submit"
                     disabled={busySigningIn}
-                    className={`w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-[#FADF4B] ${
+                    className={`w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-brand-accent ${
                       busySigningIn
-                        ? "bg-[#EE1E21]/60 cursor-not-allowed"
-                        : "bg-[#EE1E21] hover:bg-[#cc1a1c] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#EE1E21]"
+                        ? "bg-brand/60 cursor-not-allowed"
+                        : "bg-brand hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand"
                     }`}
                     variants={inputVariants}
                     transition={{ duration: 0.5, ease: "easeOut", delay: 0.3 }}
@@ -767,7 +764,7 @@ const Login = () => {
                     </label>
                     <p className="text-xs text-gray-500 mb-2"></p>
                     <div
-                      className={`flex rounded-lg border overflow-hidden bg-white focus-within:ring-1 focus-within:ring-[#EE1E21] focus-within:border-transparent ${
+                      className={`flex rounded-lg border overflow-hidden bg-white focus-within:ring-1 focus-within:ring-brand focus-within:border-transparent ${
                         phoneErrors.phoneLocal && phoneTouched.phoneLocal
                           ? "border-red-500 ring-1 ring-red-500"
                           : "border-gray-300"
@@ -840,7 +837,7 @@ const Login = () => {
                         type={showPassword ? "text" : "password"}
                         placeholder="Enter your password"
                         {...registerPhonePassword("password")}
-                        className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#EE1E21] focus:border-transparent ${
+                        className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-transparent ${
                           phoneErrors.password && phoneTouched.password
                             ? "border-red-500 focus:ring-red-500"
                             : "border-gray-300"
@@ -901,7 +898,7 @@ const Login = () => {
                     <div className="text-sm">
                       <motion.a
                         href="#"
-                        className="font-medium text-[#EE1E21] hover:text-[#cc1a1c]"
+                        className="font-medium text-brand hover:text-brand-hover"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         transition={{ duration: 0.2 }}
@@ -914,10 +911,10 @@ const Login = () => {
                   <motion.button
                     type="submit"
                     disabled={busySigningIn}
-                    className={`w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-[#FADF4B] ${
+                    className={`w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-brand-accent ${
                       busySigningIn
-                        ? "bg-[#EE1E21]/60 cursor-not-allowed"
-                        : "bg-[#EE1E21] hover:bg-[#cc1a1c] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#EE1E21]"
+                        ? "bg-brand/60 cursor-not-allowed"
+                        : "bg-brand hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand"
                     }`}
                     variants={inputVariants}
                     transition={{ duration: 0.5, ease: "easeOut", delay: 0.3 }}
@@ -949,7 +946,7 @@ const Login = () => {
               <motion.button
                 type="button"
                 onClick={goBackToSignIn}
-                className="text-sm font-medium text-[#EE1E21] hover:text-[#cc1a1c] cursor-pointer"
+                className="text-sm font-medium text-brand hover:text-brand-hover cursor-pointer"
               >
                 ← Back to sign in
               </motion.button>
@@ -1005,7 +1002,7 @@ const Login = () => {
                             });
                           }
                     }
-                    className={`w-full pl-10 pr-3 py-3 border rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#EE1E21] focus:border-transparent ${
+                    className={`w-full pl-10 pr-3 py-3 border rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-brand focus:border-transparent ${
                       pendingPasswordIdentity?.type === "email"
                         ? "text-left text-base placeholder:text-sm"
                         : "text-center text-lg tracking-[0.35em]"
@@ -1032,7 +1029,7 @@ const Login = () => {
                       type="button"
                       onClick={handleResendVerificationCode}
                       disabled={busyConfirming || resendVerificationPending}
-                      className="text-sm font-medium text-[#EE1E21] hover:text-[#cc1a1c] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-left sm:text-right shrink-0"
+                      className="text-sm font-medium text-brand hover:text-brand-hover disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-left sm:text-right shrink-0"
                     >
                       {resendVerificationPending ? "Sending…" : "Resend code"}
                     </button>
@@ -1064,7 +1061,7 @@ const Login = () => {
                     type={showNewPassword ? "text" : "password"}
                     placeholder="At least 8 characters"
                     {...registerConfirm("newPassword")}
-                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#EE1E21] focus:border-transparent ${
+                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-transparent ${
                       confirmErrors.newPassword && confirmTouched.newPassword
                         ? "border-red-500 focus:ring-red-500"
                         : "border-gray-300"
@@ -1110,7 +1107,7 @@ const Login = () => {
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="Re-enter password"
                     {...registerConfirm("confirmPassword")}
-                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#EE1E21] focus:border-transparent ${
+                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-transparent ${
                       confirmErrors.confirmPassword &&
                       confirmTouched.confirmPassword
                         ? "border-red-500 focus:ring-red-500"
@@ -1142,10 +1139,10 @@ const Login = () => {
               <motion.button
                 type="submit"
                 disabled={busyConfirming}
-                className={`w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-[#FADF4B] ${
+                className={`w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-brand-accent ${
                   busyConfirming
-                    ? "bg-[#EE1E21]/60 cursor-not-allowed"
-                    : "bg-[#EE1E21] hover:bg-[#cc1a1c] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#EE1E21]"
+                    ? "bg-brand/60 cursor-not-allowed"
+                    : "bg-brand hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand"
                 }`}
                 variants={inputVariants}
                 transition={{ duration: 0.5, ease: "easeOut", delay: 0.2 }}
@@ -1181,7 +1178,7 @@ const Login = () => {
                 Don't have an account?{" "}
                 <motion.a
                   href="#"
-                  className="font-medium text-[#EE1E21] hover:text-[#cc1a1c]"
+                  className="font-medium text-brand hover:text-brand-hover"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   transition={{ duration: 0.2 }}
