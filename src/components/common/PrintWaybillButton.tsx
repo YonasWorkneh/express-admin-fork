@@ -8,6 +8,7 @@ import { printOrderWaybill } from "@/lib/api/orders";
 import toast from "react-hot-toast";
 import { MdPrint } from "react-icons/md";
 import { cn } from "@/lib/utils";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 interface PrintWaybillButtonProps {
   orderId: string;
@@ -31,10 +32,10 @@ export default function PrintWaybillButton({
       await printOrderWaybill(orderId, withPromotion);
       toast.success("Waybill PDF opened.");
       setIsConfirmOpen(false);
-    } catch (error: any) {
+    } catch (error) {
       toast.error(
-        error?.message ||
-          error?.response?.data?.message ||
+        (error instanceof Error && error.message) ||
+          getApiErrorMessage(error) ||
           "Failed to print waybill.",
       );
     } finally {
@@ -50,7 +51,7 @@ export default function PrintWaybillButton({
         size="sm"
         className={cn(
           iconOnly
-            ? "p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+            ? "p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
             : "cursor-pointer",
           className,
         )}

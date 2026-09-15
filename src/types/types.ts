@@ -1,6 +1,15 @@
 // src/types.ts
 
-import type { OrderCategoryEntry } from "@/types/orderDetail";
+import type { OrderCategoryEntry, OrderDetailAddress } from "@/types/orderDetail";
+import type { User } from "@/types/auth";
+
+/** A person reference the API embeds (manager, assignee…). Fields beyond id/name vary. */
+export interface PersonRef {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+}
 
 /** ───── Base API Response ───── */
 export interface ApiResponse<T> {
@@ -127,12 +136,12 @@ export interface Branch {
   id: string;
   name: string;
   location?: string;
-  manager?: any | null;
+  manager?: PersonRef | null;
   orders?: Order[];
   staff: Staff[];
   createdAt?: string;
   updatedAt?: string;
-  address: any;
+  address: (Partial<BranchAddressDetail> & { addressLine?: string | null }) | null;
   totalOrders: number;
   activeOrders: number;
   interbranchActive: number;
@@ -185,10 +194,13 @@ export interface BranchDetailApi {
 
 export interface Staff {
   id: string;
+  /** List endpoint extras */
+  customId?: string;
+  isActive?: boolean;
   name: string;
   email: string;
   phone: string;
-  manager: any;
+  manager: PersonRef | null;
   emailVerified: boolean;
   role: Role;
   branch: Branch;
@@ -274,7 +286,7 @@ export interface FleetDriver {
   currentLon: number;
   updatedAt: string;
   createdBy: string | null;
-  user: any;
+  user: User;
 }
 
 export interface FleetVehicle {
@@ -289,8 +301,8 @@ export interface FleetVehicle {
   updatedAt: string;
   createdBy: string | null;
   driver: FleetDriver;
-  vehicleTypeId: any;
-  vehicleType: any;
+  vehicleTypeId: string | null;
+  vehicleType: FleetVehicleTypeDetail | null;
 }
 
 /** Nested driver on GET /fleet/:id (may omit `user`) */
@@ -314,7 +326,7 @@ export interface FleetDriverDetail {
   isApproved?: boolean;
   approvedAt?: string | null;
   approvedBy?: string | null;
-  user?: any;
+  user?: User;
 }
 
 export interface FleetVehicleTypeDetail {
@@ -353,7 +365,7 @@ export interface Vehicle {
   driverId?: string;
   createdAt: string;
   updatedAt: string;
-  user: any;
+  user: User;
 }
 
 /** ───── Order ───── */
@@ -384,13 +396,20 @@ export interface CustomerRole {
   createdBy: string | null;
 }
 
-export interface CustomerCorporateInfo {}
+/** Shape not defined by the API yet. */
+export type CustomerCorporateInfo = Record<string, unknown>;
 
-export interface CustomerPreferences {}
+/** Shape not defined by the API yet. */
+export type CustomerPreferences = Record<string, unknown>;
 
 export interface Customer {
   id: string;
   customerId: string;
+  /** List endpoint extras */
+  customId?: string;
+  isActive?: boolean;
+  ordersCount?: number;
+  ordersTotalPrice?: number;
   name: string;
   email: string;
   phone: string;
@@ -454,8 +473,8 @@ export interface Order {
   pickupAddressId: string;
   pickupDate: string;
   deliveryAddressId: string;
-  deliveryAddress: any;
-  pickupAddress: any;
+  deliveryAddress: OrderDetailAddress;
+  pickupAddress: OrderDetailAddress;
   deliveryDate: string;
   distance: number;
   validatedBy: string | null;
@@ -472,7 +491,7 @@ export interface Order {
   transactionId?: string | null;
   customer: Customer | null;
   receiver: Receiver;
-  branch: any | null;
+  branch: (Partial<Branch> & { id: string; name: string }) | null;
   payment: {
     id?: string;
     method?: string;
@@ -581,7 +600,7 @@ export type FleetListResponse = PaginatedResponse<FleetVehicle>;
 export interface GenericResponse {
   success: boolean;
   message: string;
-  data?: any;
+  data?: unknown;
 }
 
 // Notification Types
@@ -591,7 +610,7 @@ export interface Notification {
   type: string;
   message: string;
   read: boolean;
-  payload?: Record<string, any>;
+  payload?: Record<string, unknown>;
   createdAt: string;
   createdBy: string | null;
 }

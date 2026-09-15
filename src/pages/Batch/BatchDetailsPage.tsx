@@ -14,6 +14,7 @@ import { Skeleton } from "antd";
 import { Spinner } from "@/utils/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useUser } from "@/hooks/useUser";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 /** serviceType from API can be a string, enum, or { name, id, ... }. */
 function getServiceTypeLabel(
@@ -62,7 +63,7 @@ function BatchDetailsPage() {
   const [batch, setBatch] = useState<Batch | null>(null);
   const [showAddOrders, setShowAddOrders] = useState(false);
   const [categorizedOrders, setCategorizedOrders] =
-    useState<CategorizedOrdersResponse | any>(null);
+    useState<CategorizedOrdersResponse | null>(null);
   const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
 
@@ -98,7 +99,7 @@ function BatchDetailsPage() {
       const response = await getCategorizedOrders({ pageSize: 100 });
       setCategorizedOrders(response.data);
       setLoadingOrders(false);
-    } catch (error: any) {
+    } catch {
       setLoadingOrders(false);
       toast.error("Failed to load available orders");
     }
@@ -169,9 +170,9 @@ function BatchDetailsPage() {
       setShowAddOrders(false);
       setSelectedOrders([]);
       fetchBatch();
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Failed to add orders";
+        getApiErrorMessage(error) || "Failed to add orders";
       toast.error(message);
     } finally {
       setSubmitting(false);

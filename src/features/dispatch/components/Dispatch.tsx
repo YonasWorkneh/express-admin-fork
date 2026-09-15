@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,12 +34,14 @@ import TablePagination from "@/components/common/TablePagination";
 import toast from "react-hot-toast";
 import api from "@/lib/api/api";
 import { Skeleton } from "antd";
-import type { Order, OrderListResponse, Pagination } from "@/types/types";
+import type { Order, OrderListResponse, Pagination, PersonRef } from "@/types/types";
 import { Spinner } from "@/utils/spinner";
 import { formatOrderCategoriesSummary } from "@/utils/orderCategories";
 import { getOrderTotalAmount } from "@/utils/orderTotal";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
 import { Input } from "@/components/ui/input";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import type { ApiResponse } from "@/types/types";
 
 // Mock data for demonstration
 // const drivers = [
@@ -282,25 +284,6 @@ export interface DashboardStats {
   utilizationChange: number;
 }
 
-// Helper to reverse-geocode lat/long to place name using MapAddressSelector.tsx nominatim endpoint
-const reverseGeocode = async (lat: string, lng: string) => {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`;
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) return "Unknown";
-    const data = await response.json();
-    // prefer display_name if exists, fallback to address fields or coordinates
-    if (data?.display_name) return data.display_name;
-    if (data?.address) {
-      return Object.values(data.address).filter(Boolean).join(", ");
-    }
-    return `(${lat}, ${lng})`;
-  } catch (err) {
-    return "Unknown";
-  }
-};
 
 const toDisplayText = (value: unknown, fallback = "-"): string => {
   if (value == null) return fallback;
@@ -359,11 +342,9 @@ export default function Dispatch() {
     useState(false);
   const [showCargoOfficerDropdown, setShowCargoOfficerDropdown] =
     useState(false);
-  const [selectedCargoOfficer, setSelectedCargoOfficer] = useState<any>(null);
+  const [selectedCargoOfficer, setSelectedCargoOfficer] = useState<PersonRef | null>(null);
   const [loadingCargoOfficer, setLoadingCargoOfficer] = useState(false);
-  const [cargoOfficers, setCargoOfficers] = useState<any>([]);
-  const [cargoOfficersPagination, setCargoOfficersPagination] = useState([]);
-  console.log(cargoOfficersPagination);
+  const [cargoOfficers, setCargoOfficers] = useState<PersonRef[]>([]);
 
   const [isAssignCargoOfficerModal, setisAssignCargoOfficerModal] =
     useState(false);
@@ -391,131 +372,16 @@ export default function Dispatch() {
       setOrderPagination(staffs.data.pagination);
       // toast.success(staffs.data.message);
       setOrderLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setOrderLoading(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
     }
   };
-  const geoCacheRef = useRef<Record<string, { [purpose: string]: string }>>({});
-  const [loading] = useState<boolean>(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    // Helper to check and decode missing labels for pickup/delivery
-    const decodeMissingAddresses = async () => {
-      let changed = false;
-      const newOrders = await Promise.all(
-        orders.map(async (order) => {
-          let pickupDisplay = order?.pickupAddress?.landMark || "";
-          let deliveryDisplay = order?.deliveryAddress?.landMark || "";
-          console.log(pickupDisplay, "order?.pickupAddress", deliveryDisplay);
-          const newPickup =
-            order?.pickupAddress &&
-            (order?.pickupAddress.addressLine === "Unknown" ||
-              order?.pickupAddress.landMark === "Unknown" ||
-              !order?.pickupAddress.addressLine ||
-              order?.pickupAddress.addressLine.trim() === "") &&
-            order?.pickupAddress.lat &&
-            order?.pickupAddress.long;
-
-          const newDelivery =
-            order?.deliveryAddress &&
-            (order?.deliveryAddress.addressLine === "Unknown" ||
-              order?.deliveryAddress.landMark === "Unknown" ||
-              !order?.deliveryAddress.addressLine ||
-              order?.deliveryAddress.addressLine.trim() === "") &&
-            order?.deliveryAddress.lat &&
-            order?.deliveryAddress.long;
-
-          const cacheKey = order.id;
-
-          // Use cache if available (avoid repeated queries)
-          if (!geoCacheRef.current[cacheKey])
-            geoCacheRef.current[cacheKey] = {};
-
-          if (newPickup && !geoCacheRef.current[cacheKey].pickup) {
-            pickupDisplay = "Loading...";
-            geoCacheRef.current[cacheKey].pickup = "Loading...";
-            // Fetch and update
-            reverseGeocode(
-              order.pickupAddress.lat,
-              order.pickupAddress.long,
-            ).then((label) => {
-              geoCacheRef.current[cacheKey].pickup = label;
-              // Update this order in the list
-              setOrders((prevOrders) =>
-                prevOrders.map((o) => {
-                  if (o.id === order.id) {
-                    return {
-                      ...o,
-                      pickupAddress: {
-                        ...o.pickupAddress,
-                        landMark: label,
-                        addressLine: label,
-                      },
-                    };
-                  }
-                  return o;
-                }),
-              );
-            });
-            changed = true;
-          } else if (geoCacheRef.current[cacheKey]?.pickup) {
-            pickupDisplay = geoCacheRef.current[cacheKey].pickup;
-          }
-
-          if (newDelivery && !geoCacheRef.current[cacheKey].delivery) {
-            deliveryDisplay = "Loading...";
-            geoCacheRef.current[cacheKey].delivery = "Loading...";
-            // Fetch and update
-            reverseGeocode(
-              order.deliveryAddress.lat,
-              order.deliveryAddress.long,
-            ).then((label) => {
-              geoCacheRef.current[cacheKey].delivery = label;
-              setOrders((prevOrders) =>
-                prevOrders.map((o) => {
-                  if (o.id === order.id) {
-                    return {
-                      ...o,
-                      deliveryAddress: {
-                        ...o.deliveryAddress,
-                        landMark: label,
-                        addressLine: label,
-                      },
-                    };
-                  }
-                  return o;
-                }),
-              );
-            });
-            changed = true;
-          } else if (geoCacheRef.current[cacheKey]?.delivery) {
-            deliveryDisplay = geoCacheRef.current[cacheKey].delivery;
-          }
-
-          return order;
-        }),
-      );
-      console.log(cancelled, "cancelled", newOrders, changed);
-      // update only if order array changed (to trigger re-render for Loading...)
-      // (not required, as setOrders is called above once label loads)
-    };
-
-    // Only decode when not loading and there are orders
-    if (!loading && orders.length > 0) {
-      decodeMissingAddresses();
-    }
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line
-  }, [orders, loading]);
 
   useEffect(() => {
     featchOrders(currentPage, pageSize);
@@ -525,15 +391,15 @@ export default function Dispatch() {
     try {
       setLoadingSummary(true);
 
-      const staffs = await api.get<any>("/report/dashboard/dispatch-summary");
+      const staffs = await api.get<ApiResponse<DashboardStats>>("/report/dashboard/dispatch-summary");
       setSummary(staffs.data?.data);
       // toast.success(staffs.data.message);
       setLoadingSummary(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingSummary(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -598,7 +464,6 @@ export default function Dispatch() {
 
   // const handleAssignDelivery = () => {
   //   if (selectedDriver && selectedDeliveries.length > 0) {
-  //     console.log("Assigning deliveries to driver:", {
   //       driver: selectedDriver,
   //       deliveries: selectedDeliveries,
   //     });
@@ -607,41 +472,23 @@ export default function Dispatch() {
   // };
 
   // const handleStartRoute = (routeId: string) => {
-  //   console.log("Starting route:", routeId);
   //   // Handle route start logic here
   // };
 
   // const handlePauseRoute = (routeId: string) => {
-  //   console.log("Pausing route:", routeId);
   //   // Handle route pause logic here
   // };
 
   // const handleCompleteRoute = (routeId: string) => {
-  //   console.log("Completing route:", routeId);
   //   // Handle route completion logic here
   // };
 
-  const handleDispatchOrder = (order: any) => {
-    console.log("[Dispatch] opening assign driver modal", {
-      orderId: order?.id,
-      trackingCode: order?.trackingCode,
-      status: order?.status,
-      fulfillmentType: order?.fulfillmentType,
-      shippingScope: order?.shippingScope,
-      serviceTypeType: typeof order?.serviceType,
-      serviceTypeRaw: order?.serviceType,
-      deliveryAddress: order?.deliveryAddress,
-    });
+  const handleDispatchOrder = (order: Order) => {
     setSelectedOrder(order);
     setIsDispatchModalOpen(true);
   };
 
-  const handleDispatch = (driverId: string, notes?: string) => {
-    console.log("Dispatching order:", {
-      order: selectedOrder,
-      driverId,
-      notes,
-    });
+  const handleDispatch = () => {
     featchOrders(currentPage, pageSize);
 
     // Handle dispatch logic here
@@ -650,9 +497,6 @@ export default function Dispatch() {
   };
 
   const handleCloseDispatchModal = () => {
-    console.log("[Dispatch] closing assign driver modal", {
-      selectedOrderId: selectedOrder?.id,
-    });
     setIsDispatchModalOpen(false);
     setSelectedOrder(null);
   };
@@ -661,8 +505,7 @@ export default function Dispatch() {
     setIsCreateDriverModalOpen(true);
   };
 
-  const handleSaveDriver = (driverData: unknown) => {
-    console.log("Creating new driver:", driverData);
+  const handleSaveDriver = () => {
     // Handle driver creation logic here
     setIsCreateDriverModalOpen(false);
   };
@@ -682,8 +525,8 @@ export default function Dispatch() {
       setApproveModal(false);
       setReason("");
       setIsApproveLoading(false);
-    } catch (error: any) {
-      toast.error(error?.response.data.message || "Something went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Something went wrong!");
       setIsApproveLoading(false);
     }
   };
@@ -700,8 +543,8 @@ export default function Dispatch() {
       setApproveModal(false);
       setReason("");
       setIsRejectLoading(false);
-    } catch (error: any) {
-      toast.error(error?.response.data.message || "Something went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Something went wrong!");
       setIsRejectLoading(false);
     }
   };
@@ -710,18 +553,19 @@ export default function Dispatch() {
     try {
       setLoadingCargoOfficer(true);
 
-      const staffs = await api.get<any>(
+      const staffs = await api.get<{
+        data: { cargoOfficers: PersonRef[] };
+      }>(
         `/users/cargo-officer?search=all:${cargoOfficerSearch}&page=${page}&pageSize=${limit}`,
       );
       setCargoOfficers(staffs.data.data?.cargoOfficers);
-      setCargoOfficersPagination(staffs.data.pagination);
       // toast.success(staffs.data.message);
       setLoadingCargoOfficer(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingCargoOfficer(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -743,8 +587,8 @@ export default function Dispatch() {
       setSelectedCargoOfficer(null);
       setCargoOfficerSearch("");
       setIsAssignCargoOfficerLoading(false);
-    } catch (error: any) {
-      toast.error(error?.response.data.message || "Something went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Something went wrong!");
       setIsAssignCargoOfficerLoading(false);
     }
   };
@@ -900,7 +744,7 @@ export default function Dispatch() {
                     <TableRow>
                       <TableCell colSpan={13}>
                         <div className="flex justify-center items-center py-8">
-                          <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                          <Spinner className="h-6 w-6 text-brand mr-2" />
                           <span className="text-gray-600 font-medium">
                             Loading order data...
                           </span>
@@ -938,7 +782,7 @@ export default function Dispatch() {
                           <TableCell className="font-medium text-gray-900">
                             <Button
                               variant="ghost"
-                              className="p-0 text-[#EE1E21] hover:text-[#cc1a1c] cursor-pointer"
+                              className="p-0 text-brand hover:text-brand-hover cursor-pointer"
                             >
                               {order?.trackingCode}
                             </Button>
@@ -975,7 +819,7 @@ export default function Dispatch() {
                           </TableCell>
                           <TableCell className="text-gray-900">
                             {toDisplayText(
-                              order?.customer?.name ?? (order as any)?.customer,
+                              order?.customer?.name ?? (order?.customer as unknown),
                             )}
                           </TableCell>
                           <TableCell>
@@ -1124,7 +968,7 @@ export default function Dispatch() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                 disabled
                               >
                                 Waiting for request
@@ -1138,7 +982,7 @@ export default function Dispatch() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                  className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setApproveModal(true); //
@@ -1150,7 +994,7 @@ export default function Dispatch() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                  className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setRejectModal(true); //
@@ -1166,7 +1010,7 @@ export default function Dispatch() {
                             //   <Button
                             //     variant="ghost"
                             //     size="sm"
-                            //     className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                            //     className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                             //     onClick={(e) => {
                             //       e.stopPropagation();
                             //       setisAssignCargoOfficerModal(true);
@@ -1187,12 +1031,11 @@ export default function Dispatch() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   // setIsDialogOpen(true);
                                   // setSelectedOrder(order)
-                                  console.log("order to assign driver", order);
                                   handleDispatchOrder(order);
                                 }}
                               >
@@ -1202,7 +1045,7 @@ export default function Dispatch() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                 disabled
                               >
                                 No Action
@@ -1543,7 +1386,6 @@ export default function Dispatch() {
                   placeholder="Search cargo officer "
                   value={cargoOfficerSearch}
                   onChange={(e) => {
-                    console.log(e.target.value);
                     setCargoOfficerSearch(e.target.value);
                     setShowCargoOfficerDropdown(true);
                     if (!e.target.value) {
@@ -1574,11 +1416,11 @@ export default function Dispatch() {
                 <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                   {loadingCargoOfficer && (
                     <div className="flex justify-center items-center py-8">
-                      <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                      <Spinner className="h-6 w-6 text-brand mr-2" />
                     </div>
                   )}
                   {cargoOfficers.length > 0 ? (
-                    cargoOfficers.map((manager: any) => (
+                    cargoOfficers.map((manager) => (
                       <div
                         key={manager?.id}
                         onClick={() => {

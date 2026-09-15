@@ -25,6 +25,8 @@ import "leaflet/dist/leaflet.css";
 import api from "@/lib/api/api";
 import toast from "react-hot-toast";
 import { StaffDetailDialog } from "@/features/staff/components/StaffDetailDialog";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import type { ReactNode } from "react";
 
 function staffIdForDriver(driver: Driver): string | null {
   const sid =
@@ -36,7 +38,16 @@ function staffIdForDriver(driver: Driver): string | null {
 }
 
 // --- Confirmation Modal Component ---
-function ConfirmationModal({ open, onClose, onConfirm, title, description, confirming }:any) {
+interface ConfirmationModalProps {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: ReactNode;
+  description: ReactNode;
+  confirming?: boolean;
+}
+
+function ConfirmationModal({ open, onClose, onConfirm, title, description, confirming }: ConfirmationModalProps) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 bg-gray-800/30 z-40 flex items-center justify-center">
@@ -51,7 +62,7 @@ function ConfirmationModal({ open, onClose, onConfirm, title, description, confi
             Cancel
           </Button>
           <Button
-            className="bg-[#EE1E21] text-[#FADF4B] hover:bg-[#cc1a1c]"
+            className="bg-brand text-brand-accent hover:bg-brand-hover"
             onClick={onConfirm}
             disabled={confirming}
           >
@@ -243,10 +254,10 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
       setApproveModalOpen(false);
       setApproveDriver(null);
       fetchDrivers();
-    } catch (err: any) {
+    } catch (err) {
       toast.error(
-        err?.response?.data?.message ??
-          err?.message ??
+        getApiErrorMessage(err) ??
+          (err instanceof Error ? err.message : undefined) ??
           "Failed to approve driver"
       );
     } finally {
@@ -291,7 +302,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
             </h2>
             <Button
               onClick={onCreateDriver}
-              className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B]"
+              className="bg-brand hover:bg-brand-hover text-brand-accent"
             >
               <IoAdd className="h-4 w-4 mr-2" />
               Add Driver
@@ -332,15 +343,15 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                 key={driver.id}
                 className={`p-4 border-b border-gray-100 cursor-pointer transition-colors ${
                   selectedDriver?.id === driver.id
-                    ? "bg-[#EE1E21]/5"
+                    ? "bg-brand/5"
                     : "hover:bg-gray-50"
                 }`}
                 onClick={() => handleSelectDriver(driver)}
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-[#EE1E21]/10 rounded-full flex items-center justify-center">
-                      <IoPerson className="h-5 w-5 text-[#EE1E21]" />
+                    <div className="w-10 h-10 bg-brand/10 rounded-full flex items-center justify-center">
+                      <IoPerson className="h-5 w-5 text-brand" />
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
@@ -350,7 +361,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                         {(driver?.performance?.totalOrders ?? 0) > 0 && (
                           <Badge
                             variant="secondary"
-                            className="bg-[#EE1E21]/10 text-[#EE1E21]"
+                            className="bg-brand/10 text-brand"
                           >
                             {driver.performance?.totalOrders ?? 0}
                           </Badge>
@@ -365,9 +376,9 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                             {driver?.performance?.completedOrders || 0}/
                             {driver?.performance?.totalOrders || 0}
                           </span>
-                          <div className="w-16 bg-[#EE1E21]/10 rounded-full h-1">
+                          <div className="w-16 bg-brand/10 rounded-full h-1">
                             <div
-                              className="bg-[#EE1E21] h-1 rounded-full"
+                              className="bg-brand h-1 rounded-full"
                               style={{
                                 width: `${
                                   (driver?.performance?.totalOrders ?? 0) > 0
@@ -402,7 +413,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                           <Button
                             size="sm"
                             variant="outline"
-                            className="bg-[#EE1E21]/5 text-[#EE1E21] hover:bg-[#EE1E21]/10"
+                            className="bg-brand/5 text-brand hover:bg-brand/10"
                             onClick={e => {
                               e.stopPropagation();
                               setApproveModalOpen(true);
@@ -470,7 +481,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
               </p>
               <Button
                 onClick={onCreateDriver}
-                className="mt-4 bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B]"
+                className="mt-4 bg-brand hover:bg-brand-hover text-brand-accent"
                 size="sm"
               >
                 <IoAdd className="h-4 w-4 mr-2" />
@@ -515,7 +526,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
             {/* Pagination Bar */}
             <div className="flex items-center gap-1">
               <Button
-                onClick={() => setCurrentPage(_val => Math.max(1, page - 1))}
+                onClick={() => setCurrentPage(() => Math.max(1, page - 1))}
                 disabled={driverLoading || page <= 1}
                 variant="ghost"
                 size="icon"
@@ -542,7 +553,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                   key={pageNum}
                   className={`h-8 w-8 text-xs rounded ${
                     page === pageNum
-                      ? "bg-[#EE1E21] text-[#FADF4B] font-bold"
+                      ? "bg-brand text-brand-accent font-bold"
                       : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                   }`}
                   onClick={() => setCurrentPage(pageNum)}
@@ -571,7 +582,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                   </button>
                 )}
               <Button
-                onClick={() => setCurrentPage(_val => Math.min(totalPages, page + 1))}
+                onClick={() => setCurrentPage(() => Math.min(totalPages, page + 1))}
                 disabled={driverLoading || page >= totalPages}
                 variant="ghost"
                 size="icon"
@@ -600,9 +611,9 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                     {dispatchProgress}%
                   </span>
                 </div>
-                <div className="w-full bg-[#EE1E21]/10 rounded-full h-2">
+                <div className="w-full bg-brand/10 rounded-full h-2">
                   <div
-                    className="bg-[#EE1E21] h-2 rounded-full"
+                    className="bg-brand h-2 rounded-full"
                     style={{ width: `${dispatchProgress}%` }}
                   ></div>
                 </div>
@@ -630,7 +641,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
           {driverLoading ? (
             <div className="absolute inset-0 bg-gray-100 flex items-center justify-center z-10">
               <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#EE1E21] mx-auto mb-4"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
                 <p className="text-gray-600">Loading map...</p>
               </div>
             </div>
@@ -778,7 +789,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                           <Button
                             size="sm"
                             variant="outline"
-                            className="ml-2 bg-[#EE1E21]/5 text-[#EE1E21] hover:bg-[#EE1E21]/10"
+                            className="ml-2 bg-brand/5 text-brand hover:bg-brand/10"
                             onClick={() => {
                               setApproveModalOpen(true);
                               setApproveDriver(selectedDriver);
@@ -800,7 +811,7 @@ export default function DriversMapView({ onCreateDriver }: DriversMapViewProps) 
                         <span className="text-sm">Masonhave</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-[#EE1E21] rounded-full"></div>
+                        <div className="w-2 h-2 bg-brand rounded-full"></div>
                         <span className="text-sm">Janafort</span>
                       </div>
                     </div>

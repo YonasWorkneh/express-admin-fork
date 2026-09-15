@@ -34,6 +34,7 @@ import ConfirmationModal from "@/components/common/ConfirmationModal";
 import { Checkbox } from "@/components/ui/checkbox";
 import api from "@/lib/api/api";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 interface Metric {
   title: string;
@@ -134,7 +135,7 @@ function BatchPage() {
       link.parentNode?.removeChild(link);
       window.URL.revokeObjectURL(url);
       toast.success("Manifest downloaded.");
-    } catch (err) {
+    } catch {
       toast.error("Failed to download manifest.");
     }
   };
@@ -156,7 +157,6 @@ function BatchPage() {
         search: searchText || undefined,
       });
 
-      //console.log("Batches API Response:", response);
 
       // Backend shape can vary; normalize both nested and flat forms.
       const normalized = response as unknown as {
@@ -172,11 +172,11 @@ function BatchPage() {
       setBatches(batchesData);
       setPagination(paginationData);
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
       setBatches([]);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error("Error fetching batches:", error);
@@ -290,7 +290,7 @@ function BatchPage() {
       }>(`/users/cargo-officer?search=all:${officerSearch}&page=1&pageSize=20`);
       setCargoOfficers(response.data.data?.cargoOfficers || []);
       setLoadingOfficers(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingOfficers(false);
       setOfficersError(true);
       console.error(error);
@@ -373,11 +373,11 @@ function BatchPage() {
         [];
       setCargoOfficers(list);
       setLoadingCargoOfficer(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingCargoOfficer(false);
       setCargoOfficerError(true);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error);
@@ -421,9 +421,9 @@ function BatchPage() {
       setSelectedOfficer(null);
       setOfficerSearch("");
       fetchBatches(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Failed to assign officer";
+        getApiErrorMessage(error) || "Failed to assign officer";
       toast.error(message);
     } finally {
       setAssigning(false);
@@ -454,9 +454,9 @@ function BatchPage() {
       setSelectedBatchForOfficer(null);
       setSelectedCargoOfficer(null);
       fetchBatches(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Failed to assign cargo officer";
+        getApiErrorMessage(error) || "Failed to assign cargo officer";
       toast.error(message);
     } finally {
       setIsAssignCargoOfficerLoading(false);
@@ -484,9 +484,9 @@ function BatchPage() {
       setSelectedBatches([]);
       setApproveReason("");
       fetchBatches(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       toast.error(
-        error?.response?.data?.message || "Error approving selected batches",
+        getApiErrorMessage(error) || "Error approving selected batches",
       );
     } finally {
       setApproveLoading(false);
@@ -562,7 +562,7 @@ function BatchPage() {
           )}
           <Button
             onClick={() => navigate("/batch/create")}
-            className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] flex items-center gap-2"
+            className="bg-brand hover:bg-brand-hover text-brand-accent flex items-center gap-2"
           >
             <IoAdd className="h-5 w-5" />
             Create Batch
@@ -778,7 +778,7 @@ function BatchPage() {
                                     setSelectedBatchForOfficer(batch);
                                     setisAssignCargoOfficerModal(true);
                                   }}
-                                  className="flex items-center gap-1 text-[#EE1E21] hover:text-[#cc1a1c] hover:bg-[#EE1E21]/5"
+                                  className="flex items-center gap-1 text-brand hover:text-brand-hover hover:bg-brand/5"
                                 >
                                   <IoPersonAdd className="h-4 w-4" />
                                   Assign Officer
@@ -895,7 +895,7 @@ function BatchPage() {
                     key={officer.id}
                     className={`p-3 border rounded-lg cursor-pointer hover:bg-gray-50 ${
                       selectedOfficer?.id === officer.id
-                        ? "border-[#EE1E21] bg-[#EE1E21]/5"
+                        ? "border-brand bg-brand/5"
                         : ""
                     }`}
                     onClick={() => setSelectedOfficer(officer)}
@@ -947,7 +947,7 @@ function BatchPage() {
             <div className="border border-gray-300 rounded-lg max-h-60 overflow-y-auto">
               {loadingCargoOfficer ? (
                 <div className="flex justify-center items-center py-8">
-                  <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                  <Spinner className="h-6 w-6 text-brand mr-2" />
                   <span className="text-gray-600">Loading...</span>
                 </div>
               ) : cargoOfficerNoBranch ? (
@@ -965,7 +965,7 @@ function BatchPage() {
                     key={officer.id}
                     className={`flex items-start gap-3 px-4 py-3 cursor-pointer border-b border-gray-100 last:border-b-0 ${
                       selectedCargoOfficer?.id === officer.id
-                        ? "bg-[#EE1E21]/5"
+                        ? "bg-brand/5"
                         : ""
                     }`}
                   >

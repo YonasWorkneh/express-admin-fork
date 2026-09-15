@@ -28,6 +28,7 @@ import toast from "react-hot-toast";
 import { Skeleton } from "antd";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
 import { useAuthState } from "@/hooks/useAuthState";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 interface Metric {
   title: string;
@@ -88,10 +89,10 @@ function OfficerBatchesPage() {
       setBatches(response.data);
       setPagination(response.pagination);
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error);
@@ -162,9 +163,9 @@ function OfficerBatchesPage() {
       setIsAcceptModalOpen(false);
       setSelectedBatch(null);
       fetchBatches(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Failed to accept batch";
+        getApiErrorMessage(error) || "Failed to accept batch";
       toast.error(message);
     } finally {
       setAccepting(false);

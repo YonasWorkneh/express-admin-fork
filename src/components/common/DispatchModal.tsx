@@ -27,6 +27,7 @@ import {
   type FleetVehicleTypeListItem,
 } from "@/lib/api/fleet";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 interface DispatchModalProps {
   isOpen: boolean;
@@ -81,9 +82,25 @@ const getStatusColor = (status: string) => {
   }
 };
 
+/** Driver row from /maps/nearby-drivers and /maps/external/nearby-drivers. */
+interface NearbyDriver {
+  driverId: string;
+  userId?: string;
+  user: { id: string; name: string; email?: string; phone?: string };
+  distanceKm?: number;
+  status: string;
+  rank?: number | string;
+  rating?: number | string;
+  score?: number | string;
+  lastUpdated: string;
+  activeOrders?: number;
+  currentLoad?: number;
+  capacity?: number;
+}
+
 function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
-  const [selectedDriver, setSelectedDriver] = useState<any>(null);
-  const [selectedExternalDrivers, setSelectedExternalDrivers] = useState<any[]>(
+  const [selectedDriver, setSelectedDriver] = useState<NearbyDriver | null>(null);
+  const [selectedExternalDrivers, setSelectedExternalDrivers] = useState<NearbyDriver[]>(
     [],
   );
   const [dispatchNotes, setDispatchNotes] = useState("");
@@ -91,7 +108,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
   const [loading, setLoading] = useState(false);
   // const [showDriverDropdown, setShowDriverDropdown] = useState(false);
   const [loadingDriver, setLoadingDriver] = useState(false);
-  const [driver, setDriver] = useState<any[]>([
+  const [driver, setDriver] = useState<NearbyDriver[]>([
     // {
     //   "driverId": "cmhx9ab12000kjn89xyz88pq1",
     //   "userId": "cmhx9ab0d0009jn89lkc672aa",
@@ -154,7 +171,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
   ]);
   // const [selectedDriver,setSelectedDriver] = useState<any>(null)
   const [loadingExternalDriver, setLoadingExternalDriver] = useState(false);
-  const [externalDriver, setExternalDriver] = useState<any[]>([
+  const [externalDriver, setExternalDriver] = useState<NearbyDriver[]>([
     // {
     //   "driverId": "cmfzjxyza0009jmq7abc12345",
     //   "distanceKm": 12.443,
@@ -217,14 +234,6 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
   const orderVehicleTypeId = getOrderVehicleTypeId(order);
   // Reset selections when switching tabs
   useEffect(() => {
-    console.log("[DispatchModal] mounted/open state", {
-      isOpen,
-      orderId: order?.id,
-      trackingCode: order?.trackingCode,
-      fulfillmentType: order?.fulfillmentType,
-      serviceTypeType: typeof order?.serviceType,
-      serviceTypeRaw: order?.serviceType,
-    });
   }, [isOpen, order]);
 
   useEffect(() => {
@@ -286,9 +295,8 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
           orderId: order?.id,
           driverIds: driverIds,
         };
-        console.log("[DispatchModal] external dispatch payload", payload);
 
-        const res = await api.post<any>("/dispatch/driver/requests", payload);
+        const res = await api.post<{ message?: string }>("/dispatch/driver/requests", payload);
 
         toast.success(
           res.data.message || "Driver request created successfully",
@@ -304,12 +312,8 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
           orderId: order?.id,
           driverId: selectedDriver?.userId,
         };
-        console.log("[DispatchModal] internal dispatch payload", {
-          payload,
-          selectedDriver,
-        });
 
-        const res = await api.post<any>("/dispatch/assign-pickup", payload);
+        const res = await api.post<{ message?: string }>("/dispatch/assign-pickup", payload);
 
         toast.success(res.data.message || "Order dispatched successfully");
 
@@ -319,16 +323,15 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
         setDispatchNotes("");
         onClose();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("[DispatchModal] dispatch error", {
         activeTab,
         selectedDriver,
         selectedExternalDrivers,
-        errorResponse: error?.response?.data,
-        errorMessage: error?.message,
+        error,
       });
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error);
@@ -355,7 +358,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
     }
     try {
       setLoadingDriver(true);
-      const res = await api.post<any>(`/maps/nearby-drivers`, {
+      const res = await api.post<{ data?: NearbyDriver[] }>(`/maps/nearby-drivers`, {
         orderIds: [order.id],
         radius: 2000000,
       });
@@ -381,7 +384,6 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
   }, [order?.id]);
 
   const fetchExternalDriver = useCallback(async () => {
-    console.log("[DispatchModal] order", order);
     if (!order?.id) {
       console.warn(
         "[DispatchModal] fetchExternalDriver skipped: missing order id",
@@ -407,7 +409,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
     }
     try {
       setLoadingExternalDriver(true);
-      const res = await api.get<any>(
+      const res = await api.get<{ data?: NearbyDriver[] }>(
         `/maps/external/nearby-drivers?orderId=${encodeURIComponent(
           order.id,
         )}&lat=${encodeURIComponent(String(pickupLat))}&lon=${encodeURIComponent(
@@ -495,7 +497,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                 <p className="font-medium">
                   {loadingVehicleType ? (
                     <span className="inline-flex items-center gap-2 text-gray-500">
-                      <Spinner className="h-4 w-4 text-[#EE1E21]" />
+                      <Spinner className="h-4 w-4 text-brand" />
                       Loading…
                     </span>
                   ) : (
@@ -548,7 +550,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                 </h3>
                 {loadingDriver ? (
                   <div className="flex justify-center items-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#EE1E21]"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
                     <span className="ml-2 text-gray-600">
                       Loading drivers...
                     </span>
@@ -566,7 +568,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                         }
                         className={`cursor-pointer transition-all ${
                           selectedDriver?.driverId === driver.driverId
-                            ? "ring-2 ring-[#EE1E21] bg-[#EE1E21]/5"
+                            ? "ring-2 ring-brand bg-brand/5"
                             : "hover:bg-gray-50"
                         }`}
                         onClick={() => setSelectedDriver(driver)}
@@ -574,8 +576,8 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                         <CardContent className="p-4">
                           <div className="flex items-start justify-between mb-3">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-[#EE1E21]/10 rounded-full flex items-center justify-center">
-                                <IoPerson className="h-5 w-5 text-[#EE1E21]" />
+                              <div className="w-10 h-10 bg-brand/10 rounded-full flex items-center justify-center">
+                                <IoPerson className="h-5 w-5 text-brand" />
                               </div>
                               <div>
                                 <p className="font-medium">
@@ -616,7 +618,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                             </div>
                             {/* <div className="w-full bg-gray-200 rounded-full h-2">
                             <div
-                              className="bg-[#EE1E21] h-2 rounded-full"
+                              className="bg-brand h-2 rounded-full"
                               style={{
                                 width: `${
                                   (driver.currentLoad / driver.capacity) * 100
@@ -627,7 +629,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                           </div>
 
                           {selectedDriver?.driverId === driver.driverId && (
-                            <div className="mt-3 flex items-center gap-2 text-[#EE1E21]">
+                            <div className="mt-3 flex items-center gap-2 text-brand">
                               <IoCheckmarkCircle className="h-4 w-4" />
                               <span className="text-sm font-medium">
                                 Selected
@@ -650,7 +652,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                 </h3>
                 {loadingExternalDriver ? (
                   <div className="flex justify-center items-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#EE1E21]"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
                     <span className="ml-2 text-gray-600">
                       Loading drivers...
                     </span>
@@ -670,7 +672,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                           key={driver.driverId}
                           className={`cursor-pointer transition-all ${
                             isSelected
-                              ? "ring-2 ring-[#EE1E21] bg-[#EE1E21]/5"
+                              ? "ring-2 ring-brand bg-brand/5"
                               : "hover:bg-gray-50"
                           }`}
                           onClick={() => {
@@ -724,7 +726,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
 
                             <div className="mt-3">
                               {isSelected && (
-                                <div className="flex items-center gap-2 text-[#EE1E21]">
+                                <div className="flex items-center gap-2 text-brand">
                                   <IoCheckmarkCircle className="h-4 w-4" />
                                   <span className="text-sm font-medium">
                                     Selected
@@ -763,7 +765,7 @@ function DispatchModal({ isOpen, onClose, order }: DispatchModalProps) {
                   selectedExternalDrivers.length === 0) ||
                 loading
               }
-              className="flex-1 bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 bg-brand hover:bg-brand-hover text-brand-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <IoCheckmarkCircle className="h-4 w-4 mr-2" />
               {loading ? (

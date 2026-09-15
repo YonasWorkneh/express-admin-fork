@@ -32,6 +32,7 @@ import toast from "react-hot-toast";
 import { Skeleton } from "antd";
 import { Spinner } from "@/utils/spinner";
 import SuccessModal from "@/components/common/SuccessModal";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 // Scopes and service types for UI select
 const SCOPES = ["TOWN", "REGIONAL", "INTERNATIONAL"] as const;
@@ -107,13 +108,16 @@ function CreateBatchPage() {
     );
   };
 
-  const getScopeData = (scopeKey: string): Record<string, unknown> | null => {
+  /** route -> service type -> orders */
+  type ScopeRoutes = Record<string, Record<string, unknown> | undefined>;
+
+  const getScopeData = (scopeKey: string): ScopeRoutes | null => {
     if (!categorizedOrders) return null;
     const grouped = categorizedOrders.grouped as Record<string, unknown>;
     for (const candidate of getScopeCandidates(scopeKey)) {
       const data = grouped[candidate];
       if (data && typeof data === "object") {
-        return data as Record<string, unknown>;
+        return data as ScopeRoutes;
       }
     }
     return null;
@@ -124,35 +128,13 @@ function CreateBatchPage() {
       setLoading(true);
       setCategorizedOrdersError(false);
       const response = await getCategorizedOrders({ pageSize: 100 });
-      const grouped = (response.data as any)?.grouped ?? {};
-      const scopeKeys = Object.keys(grouped);
-      const firstScopeKey = scopeKeys[0];
-      const firstRouteKey = firstScopeKey
-        ? Object.keys(grouped[firstScopeKey] ?? {})[0]
-        : undefined;
-      const firstServiceKeys =
-        firstScopeKey && firstRouteKey
-          ? Object.keys(grouped[firstScopeKey]?.[firstRouteKey] ?? {})
-          : [];
-      const sample =
-        firstScopeKey && firstRouteKey && firstServiceKeys[0]
-          ? grouped[firstScopeKey]?.[firstRouteKey]?.[firstServiceKeys[0]]?.[0]
-          : undefined;
-      console.log("[CreateBatchPage] categorized orders debug", {
-        scopeKeys,
-        firstScopeKey,
-        firstRouteKey,
-        firstServiceKeys,
-        sampleServiceType: sample?.serviceType,
-        sampleCategory: sample?.category,
-      });
       setCategorizedOrders(response.data);
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
       setCategorizedOrdersError(true);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Failed to load categorized orders";
       console.error("Error fetching categorized orders:", error);
       toast.error(message);
@@ -167,10 +149,10 @@ function CreateBatchPage() {
         `/branch?page=1&pageSize=50`
       );
       setBranches(response.data.data);
-    } catch (error: any) {
+    } catch (error) {
       setBranchesError(true);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Failed to load branches";
       console.error("Error fetching branches:", error);
       toast.error(message);
@@ -186,10 +168,6 @@ function CreateBatchPage() {
 
   useEffect(() => {
     if (!serviceTypes.length) return;
-    console.log(
-      "[CreateBatchPage] serviceTypes from hook",
-      serviceTypes.map((s) => ({ id: s.id, name: s.name })),
-    );
   }, [serviceTypes]);
 
   const handleOrderToggle = (orderId: string) => {
@@ -252,16 +230,6 @@ function CreateBatchPage() {
         (k) => normalizeServiceTypeKey(k) === selectedNorm
       ) ?? selectedServiceType;
     const ordersForServiceType = routeObj[matchedServiceTypeKey];
-    console.log("[CreateBatchPage] serviceType match", {
-      selectedScope,
-      selectedRoute,
-      selectedServiceType,
-      matchedServiceTypeKey,
-      availableServiceKeys: Object.keys(routeObj),
-      ordersCount: Array.isArray(ordersForServiceType)
-        ? ordersForServiceType.length
-        : 0,
-    });
     if (!Array.isArray(ordersForServiceType)) return [];
     return ordersForServiceType;
   };
@@ -270,7 +238,7 @@ function CreateBatchPage() {
   const getAvailableScopes = (): string[] => {
     if (!categorizedOrders) return [];
     const available: string[] = [];
-    const grouped = categorizedOrders.grouped as any;
+    const grouped = categorizedOrders.grouped as Record<string, object | undefined>;
     if (grouped.TOWN && Object.keys(grouped.TOWN).length > 0) {
       available.push("TOWN");
     } else if (grouped.IN_TOWN && Object.keys(grouped.IN_TOWN).length > 0) {
@@ -291,11 +259,10 @@ function CreateBatchPage() {
     const scopeData = getScopeData(scope);
     if (!scopeData) return 0;
     let total = 0;
-    Object.values(scopeData).forEach((routeObj: any) => {
+    Object.values(scopeData).forEach((routeObj) => {
       Object.keys(routeObj ?? {}).forEach((serviceType) => {
-        const arr: Order[] = Array.isArray(routeObj[serviceType])
-          ? routeObj[serviceType]
-          : [];
+        const orders = routeObj?.[serviceType];
+        const arr: Order[] = Array.isArray(orders) ? orders : [];
         total += arr.length;
       });
     });
@@ -307,13 +274,12 @@ function CreateBatchPage() {
     if (!categorizedOrders || !selectedScope) return 0;
     const scopeData = getScopeData(selectedScope);
     if (!scopeData) return 0;
-    const routeObj = (scopeData as any)[routeKey];
+    const routeObj = scopeData[routeKey];
     if (!routeObj) return 0;
     let total = 0;
     Object.keys(routeObj ?? {}).forEach((serviceType) => {
-      const arr: Order[] = Array.isArray(routeObj[serviceType])
-        ? routeObj[serviceType]
-        : [];
+      const orders = routeObj[serviceType];
+      const arr: Order[] = Array.isArray(orders) ? orders : [];
       total += arr.length;
     });
     return total;
@@ -324,7 +290,7 @@ function CreateBatchPage() {
     if (!categorizedOrders || !selectedScope || !selectedRoute) return 0;
     const scopeData = getScopeData(selectedScope);
     if (!scopeData) return 0;
-    const routeObj = (scopeData as any)[selectedRoute];
+    const routeObj = scopeData[selectedRoute];
     if (!routeObj) return 0;
     const matchedType =
       Object.keys(routeObj).find(
@@ -398,8 +364,8 @@ function CreateBatchPage() {
 
     // Try to use branchId if exists, fallback to branch property if exists
     let originId =
-      (firstSelectedOrder as any).branchId ||
-      (firstSelectedOrder as any).branch?.id;
+      (firstSelectedOrder as Order & { branchId?: string | null }).branchId ||
+      firstSelectedOrder.branch?.id;
 
     // If originId is missing, fall back to originBranchId selected by user, otherwise use destinationBranchId
     if (!originId) {
@@ -464,13 +430,6 @@ function CreateBatchPage() {
         toast.error(
           `Could not resolve service type id for "${selectedServiceType}"`,
         );
-        console.log("[CreateBatchPage] unresolved service type id", {
-          selectedServiceType,
-          availableServiceTypes: serviceTypes.map((s) => ({
-            id: s.id,
-            name: s.name,
-          })),
-        });
         setSubmitting(false);
         return;
       }
@@ -490,14 +449,19 @@ function CreateBatchPage() {
         destinationCity: destinationCity,
       };
 
-      const response: any = await createBatch(batchData as CreateBatchRequest);
+      // The batch may be returned as data.batch or at the top level.
+      const response = (await createBatch(batchData as CreateBatchRequest)) as {
+        message?: string;
+        data?: { batch?: { batchCode?: string } };
+        batch?: { batchCode?: string };
+      };
       toast.success(response.message || "Batch created successfully");
       const code = response?.data?.batch?.batchCode || response?.batch?.batchCode || "";
       setBatchCode(code);
       setIsSuccessModalOpen(true);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Failed to create batch";
+        getApiErrorMessage(error) || "Failed to create batch";
       toast.error(message);
     } finally {
       setSubmitting(false);
@@ -979,11 +943,11 @@ function CreateBatchPage() {
               <Button
                 onClick={handleSubmit}
                 disabled={submitting || selectedOrders.length === 0}
-                className="w-auto bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] px-6 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                className="w-auto bg-brand hover:bg-brand-hover text-brand-accent px-6 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
               >
                 {submitting ? (
                   <span className="flex items-center">
-                    <Spinner className="h-4 w-4 text-[#FADF4B] mr-2" />
+                    <Spinner className="h-4 w-4 text-brand-accent mr-2" />
                     Creating...
                   </span>
                 ) : (
