@@ -16,6 +16,8 @@ import { IoArrowBack, IoCarSport } from "react-icons/io5";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "@/lib/api/api";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import type { FleetVehicleTypeListItem } from "@/lib/api/fleet";
 
 /** Ownership sent to API as INTERNAL | EXTERNAL; accepts legacy casing from GET. */
 function normalizeFleetOwnershipType(
@@ -84,7 +86,7 @@ const CreateVehicle = () => {
     // color: "",
     // notes: "",
   });
-  const [_fleet, setFleet] = useState(null);
+  const [, setFleet] = useState(null);
 
   // New states for vehicle types
   const [vehicleTypes, setVehicleTypes] = useState<{ value: string; label: string }[]>([]);
@@ -100,7 +102,6 @@ const CreateVehicle = () => {
   const fleetDetail = query.get("fleet")
     ? JSON.parse(query.get("fleet")!)
     : null;
-  // console.log(fleetDetail, "fleetDetail", fleet);
 
   // Fetch vehicle types from /fleet/type
   useEffect(() => {
@@ -114,7 +115,7 @@ const CreateVehicle = () => {
           ? res.data.data.vehicleTypes
           : [];
         setVehicleTypes(
-          typeList.map((t: any) => ({
+          typeList.map((t: FleetVehicleTypeListItem) => ({
             value: t.id, // or t.id, but the form is using the name
             label: t.name,
             description: t.description,
@@ -155,7 +156,7 @@ const CreateVehicle = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isEditMode]);
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: typeof initialValues) => {
     try {
       setStatus("submitting");
       setLoading(true);
@@ -174,10 +175,10 @@ const CreateVehicle = () => {
       }
       toast.success(res.data?.message);
       navigate("/fleet");
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Something went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Something went wrong!");
       setStatus("error");
-      setMessage(error?.response?.data?.message || "Something went wrong!");
+      setMessage(getApiErrorMessage(error) || "Something went wrong!");
     } finally {
       setLoading(false);
       setTimeout(() => setStatus("idle"), 2500);
@@ -190,7 +191,7 @@ const CreateVehicle = () => {
       <div className="max-w-4xl p-6 bg-white">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#EE1E21] mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
             <p className="text-gray-500">Loading vehicle data...</p>
           </div>
         </div>
@@ -213,15 +214,15 @@ const CreateVehicle = () => {
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">
                 <div className="flex gap-4 items-center">
-                  <IoCarSport className="text-3xl text-[#EE1E21]" />
+                  <IoCarSport className="text-3xl text-brand" />
                   <h1 className="text-3xl font-medium text-gray-700">
                     {isEditMode ? "Edit Vehicle" : "Register New Vehicle"}
                   </h1>
@@ -411,7 +412,7 @@ const CreateVehicle = () => {
                 <Button
                   type="submit"
                   disabled={status === "submitting"}
-                  className={`flex-1 cursor-pointer hover:bg-[#cc1a1c] ${
+                  className={`flex-1 cursor-pointer hover:bg-brand-hover ${
                     status === "submitting"
                       ? "disabled:opacity-70 disabled:cursor-not-allowed"
                       : ""

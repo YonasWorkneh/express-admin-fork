@@ -2,27 +2,10 @@
 
 import { useState } from "react";
 import type { FleetVehicleTypeListItem } from "@/lib/api/fleet";
+import { vehicleTypeImageSrc } from "./vehicleTypeImage";
 import { Truck, Car, Bus, Bike, ImageOff } from "lucide-react";
 import { MdElectricScooter } from "react-icons/md";
 import { FaMotorcycle } from "react-icons/fa";
-
-/**
- * API `iconUrl` is the primary image src when present.
- * Otherwise falls back to normalized `imageUrl` or legacy `icon` string.
- */
-export function vehicleTypeImageSrc(
-  vt: FleetVehicleTypeListItem,
-): string | undefined {
-  if (typeof vt.iconUrl === "string" && vt.iconUrl.trim()) {
-    return vt.iconUrl.trim();
-  }
-  if (typeof vt.imageUrl === "string" && vt.imageUrl.trim()) {
-    return vt.imageUrl.trim();
-  }
-  const raw = vt.icon;
-  if (typeof raw === "string" && raw.trim()) return raw.trim();
-  return undefined;
-}
 
 export function VehicleTypeIconByName({ name }: { name: string }) {
   const norm = name.toLowerCase().replace(/[\s_-]+/g, "");

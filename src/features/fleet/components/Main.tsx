@@ -89,7 +89,6 @@ export default function FleetMain() {
   const [pageSize, setPageSize] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
-  const [filterOwnership, setFilterOwnership] = useState("all");
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   // const [summary, setSummary] = useState<DashboardStats | null>(null);
@@ -100,8 +99,6 @@ export default function FleetMain() {
 
   const [summary, setSummary] = useState<FleetDashboardStats | null>(null);
   const [metrics, setMetrics] = useState<Metric[]>([]);
-  
-console.log(setFilterOwnership,filterOwnership)
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [selectedFleet, setSelectedFeet] = useState<FleetVehicle | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -133,7 +130,6 @@ console.log(setFilterOwnership,filterOwnership)
 
       // const staffs = await api.get<FleetListResponse>(`/fleet?`);
       const staffs = await api.get<FleetListResponse>(`/fleet?search=all:${searchTerm}&page=${page}&pageSize=${limit}&filter=${filterStatus=="all"?"":`status:${filterStatus}`}`);
-console.log(staffs.data)
       setFleets(staffs.data.data);
       setPagination(staffs.data.pagination);
       // toast.success(staffs.data.message)
@@ -347,14 +343,14 @@ console.log(staffs.data)
                 )}
                 <Button
                   onClick={() => navigate("/fleet/maintenance")}
-                  className="bg-[#EE1E21] hover:bg-[#cc1a1c] cursor-pointer text-[#FADF4B]"
+                  className="bg-brand hover:bg-brand-hover cursor-pointer text-brand-accent"
                 >
                   <IoConstruct className="mr-2 h-4 w-4" />
                   Maintenance Logs
                 </Button>
                 <Button
                   variant="outline"
-                  className="bg-[#EE1E21] hover:bg-[#cc1a1c] cursor-pointer text-[#FADF4B] hover:text-[#FADF4B]"
+                  className="bg-brand hover:bg-brand-hover cursor-pointer text-brand-accent hover:text-brand-accent"
                   onClick={() => navigate("/fleet/type/create?tab=types")}
                 >
                   <IoAdd className="mr-2 h-4 w-4" />
@@ -362,7 +358,7 @@ console.log(staffs.data)
                 </Button>
                 <Button
                   onClick={() => navigate("/fleet/create")}
-                  className="bg-[#EE1E21] hover:bg-[#cc1a1c] cursor-pointer text-[#FADF4B]"
+                  className="bg-brand hover:bg-brand-hover cursor-pointer text-brand-accent"
                 >
                   <IoAdd className="mr-2 h-4 w-4" />
                   Add Vehicle
@@ -376,7 +372,7 @@ console.log(staffs.data)
                 className={cn(
                   "pb-3 px-3 text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer",
                   fleetTab === "vehicles"
-                    ? "border-[#EE1E21] text-[#EE1E21]"
+                    ? "border-brand text-brand"
                     : "border-transparent text-gray-500 hover:text-gray-800",
                 )}
                 onClick={() => setFleetTab("vehicles")}
@@ -388,7 +384,7 @@ console.log(staffs.data)
                 className={cn(
                   "pb-3 px-3 text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer",
                   fleetTab === "types"
-                    ? "border-[#EE1E21] text-[#EE1E21]"
+                    ? "border-brand text-brand"
                     : "border-transparent text-gray-500 hover:text-gray-800",
                 )}
                 onClick={() => setFleetTab("types")}
@@ -543,7 +539,7 @@ console.log(staffs.data)
                     {loading && (
                       <TableCell colSpan={11}>
                         <div className="flex justify-center items-center py-8">
-                          <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                          <Spinner className="h-6 w-6 text-brand mr-2" />
                           <span className="text-gray-600 font-medium">
                             Loading fleet data...
                           </span>
@@ -560,7 +556,7 @@ console.log(staffs.data)
                       <TableCell onClick={(e) => e.stopPropagation()}>
                         <Checkbox />
                       </TableCell>
-                      <TableCell className="font-medium text-[#EE1E21]">
+                      <TableCell className="font-medium text-brand">
                         {vehicle.plateNumber}
                       </TableCell>
                       <TableCell>
@@ -670,7 +666,7 @@ console.log(staffs.data)
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                            className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
                               navigate(
@@ -685,7 +681,7 @@ console.log(staffs.data)
                           {/* <Button
                             variant="ghost"
                             size="sm"
-                            className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c]"
+                            className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover"
                           >
                             <IoLockOpen className="h-6 w-6 font-bold" />
                           </Button> */}

@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import ConfirmDialog from "@/components/common/DeleteModal";
+import { queryKeys } from "@/lib/queryKeys";
 
 const DESCRIPTION_PREVIEW_LENGTH = 20;
 
@@ -50,7 +51,7 @@ function VehicleTypeDescriptionCell({
         {trimmed}{" "}
         <button
           type="button"
-          className="text-[#EE1E21] hover:text-[#cc1a1c] hover:underline text-xs font-medium whitespace-nowrap align-baseline cursor-pointer"
+          className="text-brand hover:text-brand-hover hover:underline text-xs font-medium whitespace-nowrap align-baseline cursor-pointer"
           onClick={() => setExpanded(false)}
         >
           less
@@ -64,7 +65,7 @@ function VehicleTypeDescriptionCell({
       {preview}{" "}
       <button
         type="button"
-        className="text-[#EE1E21] hover:text-[#cc1a1c] hover:underline text-xs font-medium whitespace-nowrap align-baseline cursor-pointer"
+        className="text-brand hover:text-brand-hover hover:underline text-xs font-medium whitespace-nowrap align-baseline cursor-pointer"
         onClick={() => setExpanded(true)}
       >
         more
@@ -92,9 +93,9 @@ export default function FleetTypesList() {
     mutationFn: (id: string) => deleteVehicleType(id),
     onSuccess: async () => {
       toast.success("Vehicle type deleted.");
-      await queryClient.invalidateQueries({ queryKey: ["fleetVehicleTypes"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.fleetVehicleTypes });
       await queryClient.invalidateQueries({
-        queryKey: ["fleetPublicVehicleTypes"],
+        queryKey: queryKeys.fleetPublicVehicleTypes,
       });
       setDeleteDialogOpen(false);
       setTypePendingDelete(null);
@@ -124,7 +125,7 @@ export default function FleetTypesList() {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-16 text-gray-600">
-        <Spinner className="h-8 w-8 text-[#EE1E21] mr-2" />
+        <Spinner className="h-8 w-8 text-brand mr-2" />
         Loading fleet types…
       </div>
     );
@@ -213,7 +214,7 @@ export default function FleetTypesList() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="cursor-pointer text-[#EE1E21] bg-[#EE1E21]/5 hover:text-[#cc1a1c] hover:bg-[#EE1E21]/10"
+                      className="cursor-pointer text-brand bg-brand/5 hover:text-brand-hover hover:bg-brand/10"
                       aria-label={`Edit ${vt.name}`}
                       onClick={() =>
                         navigate(
@@ -221,7 +222,7 @@ export default function FleetTypesList() {
                         )
                       }
                     >
-                      <Pencil className="h-4 w-4 text-[#EE1E21]" aria-hidden />
+                      <Pencil className="h-4 w-4 text-brand" aria-hidden />
             
                     </Button>
                     <Button

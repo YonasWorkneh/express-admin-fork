@@ -48,7 +48,7 @@ export default function VehicleDetailsPage() {
   if (fleetVehicleQuery.isPending) {
     return (
       <div className="flex justify-center items-center min-h-[40vh]">
-        <Spinner className="h-10 w-10 text-[#EE1E21]" />
+        <Spinner className="h-10 w-10 text-brand" />
       </div>
     );
   }
@@ -93,9 +93,9 @@ export default function VehicleDetailsPage() {
             variant="ghost"
             size="sm"
             onClick={() => navigate("/fleet")}
-            className="p-2 rounded-full bg-[#EE1E21]/10 hover:bg-[#EE1E21]/20"
+            className="p-2 rounded-full bg-brand/10 hover:bg-brand/20"
           >
-            <ArrowLeft className="h-4 w-4 text-[#EE1E21]" />
+            <ArrowLeft className="h-4 w-4 text-brand" />
           </Button>
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
@@ -106,7 +106,7 @@ export default function VehicleDetailsPage() {
         </div>
         <Button
           variant="outline"
-          className="text-[#EE1E21] border-[#EE1E21]/20"
+          className="text-brand border-brand/20"
           onClick={() => navigate(`/fleet/edit/${v.id}`)}
         >
           Edit vehicle
@@ -118,7 +118,7 @@ export default function VehicleDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <Car className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <Car className="h-5 w-5 mr-2 text-brand" />
                 Vehicle
               </CardTitle>
             </CardHeader>
@@ -157,7 +157,7 @@ export default function VehicleDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <Package className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <Package className="h-5 w-5 mr-2 text-brand" />
                 Vehicle type
               </CardTitle>
             </CardHeader>
@@ -181,7 +181,7 @@ export default function VehicleDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <User className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <User className="h-5 w-5 mr-2 text-brand" />
                 Driver
               </CardTitle>
             </CardHeader>
@@ -189,7 +189,7 @@ export default function VehicleDetailsPage() {
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="link"
-                  className="h-auto p-0 text-[#EE1E21]"
+                  className="h-auto p-0 text-brand"
                   onClick={() => navigate(`/staff/${v.driverId}`)}
                 >
                   Open staff profile
@@ -282,7 +282,7 @@ export default function VehicleDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <Wrench className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <Wrench className="h-5 w-5 mr-2 text-brand" />
                 Fleet logs ({logs.length})
               </CardTitle>
             </CardHeader>
@@ -306,7 +306,7 @@ export default function VehicleDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <MapPin className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <MapPin className="h-5 w-5 mr-2 text-brand" />
                 Map position
               </CardTitle>
             </CardHeader>
@@ -324,7 +324,7 @@ export default function VehicleDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <FileText className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <FileText className="h-5 w-5 mr-2 text-brand" />
                 Record
               </CardTitle>
             </CardHeader>

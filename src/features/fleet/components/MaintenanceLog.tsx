@@ -24,6 +24,23 @@ import api from "@/lib/api/api";
 import type { Pagination } from "@/types/types";
 import toast from "react-hot-toast";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import type { PaginatedResponse } from "@/types/types";
+
+/** Row from GET /fleet/maintenance */
+interface MaintenanceLogEntry {
+  id: string;
+  date: string;
+  type: string;
+  service: string;
+  maintenance?: string;
+  createdBy?: string | null;
+  mileage: number;
+  cost: number;
+  status: string;
+  nextService?: string | null;
+  vehicle?: { plateNumber?: string; model?: string } | null;
+}
 
 const maintenanceLogs = [
   {
@@ -154,32 +171,31 @@ export default function MaintenanceLog() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterType, setFilterType] = useState("all");
-  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterType] = useState("all");
+  const [filterStatus] = useState("all");
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [loading, setLoading] = useState<boolean>(true);
   // const [searchText, setSearchText] = useState("");
-  const [fleetLogs,setFleetLogs] =useState<any>([])
+  const [fleetLogs,setFleetLogs] =useState<MaintenanceLogEntry[]>([])
   const navigate = useNavigate();
 
 
-  const [pagination, setPagination] = useState<Pagination | null>(null);
-console.log(pagination,setFilterStatus,setFilterType)
+  const [, setPagination] = useState<Pagination | null>(null);
   const featchFleetLogs = async (page=1,limit=10) => {
     try {
       setLoading(true);
 
-      const staffs = await api.get<any>(`/fleet/maintenance?search=all:${searchTerm}&page=${page}&pageSize=${limit}`);
+      const staffs = await api.get<PaginatedResponse<MaintenanceLogEntry>>(`/fleet/maintenance?search=all:${searchTerm}&page=${page}&pageSize=${limit}`);
       setFleetLogs(staffs.data.data);
       setPagination(staffs.data.pagination);
       // toast.success(staffs.data.message)
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -289,12 +305,12 @@ console.log(pagination,setFilterStatus,setFilterType)
                     variant="ghost"
                     size="sm"
                     onClick={() => navigate("/fleet")}
-                    className="cursor-pointer bg-[#EE1E21] text-[#FADF4B] hover:bg-[#cc1a1c] hover:text-[#FADF4B] p-2"
+                    className="cursor-pointer bg-brand text-brand-accent hover:bg-brand-hover hover:text-brand-accent p-2"
                   >
                     <IoArrowBack className="h-5 w-5" />
                   </Button>
                   <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                    <IoConstruct className="text-[#EE1E21]" />
+                    <IoConstruct className="text-brand" />
                     Maintenance Logs
                   </h1>
                 </div>
@@ -305,7 +321,7 @@ console.log(pagination,setFilterStatus,setFilterType)
               <div className="flex gap-3 mt-4 md:mt-0">
                 <Button
                   onClick={() => navigate("/fleet/maintenance/create")}
-                  className="bg-[#EE1E21] hover:bg-[#cc1a1c] cursor-pointer text-[#FADF4B]"
+                  className="bg-brand hover:bg-brand-hover cursor-pointer text-brand-accent"
                 >
                   <IoAdd className="mr-2 h-4 w-4" />
                   Add Maintenance Record
@@ -434,7 +450,7 @@ console.log(pagination,setFilterStatus,setFilterType)
                 {loading && (
                   <TableCell colSpan={11}>
                     <div className="flex justify-center items-center py-8">
-                      <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                      <Spinner className="h-6 w-6 text-brand mr-2" />
                       <span className="text-gray-600 font-medium">
                         Loading Maintenance logs data...
                       </span>
@@ -442,7 +458,7 @@ console.log(pagination,setFilterStatus,setFilterType)
                   </TableCell>
                 )}
               </TableRow>
-                  {fleetLogs.map((log:any) => (
+                  {fleetLogs.map((log) => (
                     <TableRow
                       key={log.id}
                       className="cursor-pointer hover:bg-gray-50"
@@ -462,7 +478,7 @@ console.log(pagination,setFilterStatus,setFilterType)
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium text-[#EE1E21]">
+                          <span className="font-medium text-brand">
                             {log?.vehicle?.plateNumber}
                           </span>
                           <span className="text-sm text-gray-500">
