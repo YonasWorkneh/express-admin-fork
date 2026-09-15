@@ -243,12 +243,12 @@ export default function LoyaltyProgram() {
                     variant="ghost"
                     size="sm"
                     onClick={() => navigate("/customer")}
-                    className="cursor-pointer bg-[#EE1E21] text-[#FADF4B] hover:bg-[#cc1a1c] hover:text-[#FADF4B] p-2"
+                    className="cursor-pointer bg-brand text-brand-accent hover:bg-brand-hover hover:text-brand-accent p-2"
                   >
                     <IoArrowBack className="h-5 w-5" />
                   </Button>
                   <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                    <IoStar className="text-[#EE1E21]" />
+                    <IoStar className="text-brand" />
                     Credit Program
                   </h1>
                 </div>
@@ -265,7 +265,7 @@ export default function LoyaltyProgram() {
                 >
                   {isFetching ? (
                     <>
-                      <Spinner className="h-4 w-4 mr-2 text-[#EE1E21]" />
+                      <Spinner className="h-4 w-4 mr-2 text-brand" />
                       Refreshing…
                     </>
                   ) : (
@@ -274,7 +274,7 @@ export default function LoyaltyProgram() {
                 </Button>
                 <Button
                   onClick={() => navigate("/customer/loyalty/create")}
-                  className="bg-[#EE1E21] hover:bg-[#cc1a1c] cursor-pointer text-[#FADF4B]"
+                  className="bg-brand hover:bg-brand-hover cursor-pointer text-brand-accent"
                 >
                   <IoAdd className="mr-2 h-4 w-4" />
                   Add Coupon
@@ -293,7 +293,7 @@ export default function LoyaltyProgram() {
                           {metric.value}
                         </p>
                       </div>
-                      <div className="p-3 rounded-lg bg-[#EE1E21]/10 text-[#EE1E21]">
+                      <div className="p-3 rounded-lg bg-brand/10 text-brand">
                         {metric.icon}
                       </div>
                     </div>
@@ -375,7 +375,7 @@ export default function LoyaltyProgram() {
                     <TableRow>
                       <TableCell colSpan={10} className="py-10">
                         <div className="flex justify-center items-center gap-2 text-gray-600">
-                          <Spinner className="h-6 w-6 text-[#EE1E21]" />
+                          <Spinner className="h-6 w-6 text-brand" />
                           Loading coupons…
                         </div>
                       </TableCell>
@@ -432,7 +432,7 @@ export default function LoyaltyProgram() {
                                   type="button"
                                   variant="ghost"
                                   size="icon"
-                                  className="h-7 w-7 text-gray-500 hover:text-[#EE1E21]"
+                                  className="h-7 w-7 text-gray-500 hover:text-brand"
                                   aria-label="Copy coupon code"
                                   onClick={() =>
                                     void copyCode(coupon.code!.trim())
@@ -493,7 +493,7 @@ export default function LoyaltyProgram() {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="p-0 px-3 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                className="p-0 px-3 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                 onClick={() =>
                                   navigate(
                                     `/customer/loyalty/edit/${coupon.id}`,

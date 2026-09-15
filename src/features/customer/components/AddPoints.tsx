@@ -214,7 +214,7 @@ const AddCoupon = () => {
   if (isEdit && loadingCoupons) {
     return (
       <div className="min-h-[40vh] flex items-center justify-center gap-2 text-gray-600">
-        <Spinner className="h-6 w-6 text-[#EE1E21]" />
+        <Spinner className="h-6 w-6 text-brand" />
         Loading coupon…
       </div>
     );
@@ -249,10 +249,10 @@ const AddCoupon = () => {
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">

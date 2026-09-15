@@ -100,19 +100,7 @@ const CreateComplaint = () => {
       setLoading(true);
       const fetchComplaint = async () => {
         try {
-          // Simulate API call - replace with actual API call
-          const mockComplaint = {
-            customerId: "CUST-001",
-            orderId: "ORD-2024-001",
-            type: "Delivery",
-            priority: "High",
-            subject: "Package delivered to wrong address",
-            description:
-              "The package was delivered to the wrong address and the customer is requesting immediate resolution.",
-            assignedTo: "STAFF-001",
-          };
-
-          console.log("Fetched complaint:", mockComplaint);
+          // Loading an existing complaint is not implemented yet (no API endpoint).
         } catch (error) {
           console.error("Error fetching complaint:", error);
         } finally {
@@ -197,10 +185,10 @@ const CreateComplaint = () => {
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">

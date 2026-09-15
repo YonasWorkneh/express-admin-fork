@@ -18,6 +18,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "@/lib/api/api";
 import type { RoleWithPermissionsListResponse } from "@/types/types";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 const ETHIO_COUNTRY_CODE = "+251";
 
@@ -37,10 +38,10 @@ function normalizeEthioMobileLocalInput(raw: string): string {
 }
 
 const CreateCustomer = () => {
-  const [status, setStatus] = useState<
+  const [status] = useState<
     "idle" | "submitting" | "success" | "error"
   >("idle");
-  const [message, setMessage] = useState<string | null>(null);
+  const [message] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [customerRoleId, setCustomerRoleId] = useState("");
   const [loadingRole, setLoadingRole] = useState(false);
@@ -62,7 +63,6 @@ const CreateCustomer = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEditMode = !!id;
-console.log(setMessage,setStatus)
 
   // Fetch the CUSTOMER role id — sent as the role for every new customer
   useEffect(() => {
@@ -86,9 +86,9 @@ console.log(setMessage,setStatus)
         } else {
           toast.error("Customer role not found. Please contact administrator.");
         }
-      } catch (error: any) {
+      } catch (error) {
         const message =
-          error?.response?.data?.message || "Failed to load roles.";
+          getApiErrorMessage(error) || "Failed to load roles.";
         toast.error(message);
       } finally {
         setLoadingRole(false);
@@ -139,13 +139,12 @@ console.log(setMessage,setStatus)
     fetchCustomerData();
   }, [id, isEditMode]);
 
-  const handleSubmit = async (value:any) =>{
+  const handleSubmit = async (value: typeof initialValues) =>{
     // values: typeof initialValues,
     // { resetForm }: { resetForm: () => void }
-    console.log(initialValues, value);
     try {
       setLoading(true);
-      const data = {...value}
+      const data: Partial<typeof initialValues> = { ...value };
       // if(data?.email){
       //   data.password = data.email?.split("@")[0]+"@2026"
       // }
@@ -157,8 +156,8 @@ console.log(setMessage,setStatus)
       const res = await api.post("/users/customer",data);
       toast.success(res.data?.message);
 navigate("/customer")
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Somethign went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Somethign went wrong!");
     } finally {
       setLoading(false);
     }
@@ -169,7 +168,7 @@ navigate("/customer")
       <div className="max-w-4xl p-6 bg-white">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#EE1E21] mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
             <p className="text-gray-500">Loading customer data...</p>
           </div>
         </div>
@@ -192,10 +191,10 @@ navigate("/customer")
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">
@@ -203,7 +202,7 @@ navigate("/customer")
                   {values.customerType === "CORPORATE" ? (
                     <IoBusiness className="text-3xl text-purple-500" />
                   ) : (
-                    <IoPersonAdd className="text-3xl text-[#EE1E21]" />
+                    <IoPersonAdd className="text-3xl text-brand" />
                   )}
                   <h1 className="text-3xl font-medium text-gray-700">
                     {isEditMode ? "Edit Customer" : "Add New Customer"}
@@ -446,7 +445,7 @@ navigate("/customer")
                 <Button
                   type="submit"
                   disabled={status === "submitting" || loadingRole}
-                  className={`flex-1 cursor-pointer hover:bg-[#cc1a1c] ${
+                  className={`flex-1 cursor-pointer hover:bg-brand-hover ${
                     status === "submitting" || loadingRole
                       ? "disabled:opacity-70 disabled:cursor-not-allowed"
                       : ""

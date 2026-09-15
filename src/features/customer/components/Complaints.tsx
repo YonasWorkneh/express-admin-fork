@@ -238,7 +238,7 @@ export default function Complaints() {
                     variant="ghost"
                     size="sm"
                     onClick={() => navigate("/customer")}
-                    className="cursor-pointer bg-[#EE1E21] text-[#FADF4B] hover:bg-[#cc1a1c] hover:text-[#FADF4B] p-2"
+                    className="cursor-pointer bg-brand text-brand-accent hover:bg-brand-hover hover:text-brand-accent p-2"
                   >
                     <IoArrowBack className="h-5 w-5" />
                   </Button>
@@ -381,15 +381,15 @@ export default function Complaints() {
                       <TableCell className="font-medium text-gray-900">
                         <Button
                           variant="ghost"
-                          className="p-0 text-[#EE1E21] hover:text-[#cc1a1c] cursor-pointer"
+                          className="p-0 text-brand hover:text-brand-hover cursor-pointer"
                         >
                           {complaint.id}
                         </Button>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 bg-[#EE1E21]/10 rounded-full flex items-center justify-center">
-                            <IoPerson className="h-4 w-4 text-[#EE1E21]" />
+                          <div className="w-8 h-8 bg-brand/10 rounded-full flex items-center justify-center">
+                            <IoPerson className="h-4 w-4 text-brand" />
                           </div>
                           <div>
                             <span className="font-medium text-gray-900">
@@ -454,7 +454,7 @@ export default function Complaints() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="p-0 px-3 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                            className="p-0 px-3 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
                               navigate(

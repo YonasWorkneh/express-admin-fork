@@ -22,6 +22,7 @@ import {
   Bell,
   MapPin,
 } from "lucide-react";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 type CustomerOrder = {
   trackingCode?: string;
@@ -171,9 +172,9 @@ export default function CustomerDetailsPage() {
         if (!cancelled) {
           setCustomer(extractCustomerPayload(res.data?.data));
         }
-      } catch (error: any) {
+      } catch (error) {
         const message =
-          error?.response?.data?.message ||
+          getApiErrorMessage(error) ||
           "Failed to load customer detail.";
         if (!cancelled) {
           setFetchError(message);
@@ -221,7 +222,7 @@ export default function CustomerDetailsPage() {
     return (
       <div className="min-h-[40vh] flex items-center justify-center">
         <div className="flex items-center gap-2 text-gray-600">
-          <Spinner className="h-6 w-6 text-[#EE1E21]" />
+          <Spinner className="h-6 w-6 text-brand" />
           <span>Loading customer details...</span>
         </div>
       </div>
@@ -235,9 +236,9 @@ export default function CustomerDetailsPage() {
           variant="ghost"
           size="sm"
           onClick={() => navigate("/customer")}
-          className="p-2 rounded-full bg-[#EE1E21]/10 hover:bg-[#EE1E21]/20 mb-4"
+          className="p-2 rounded-full bg-brand/10 hover:bg-brand/20 mb-4"
         >
-          <ArrowLeft className="h-4 w-4 text-[#EE1E21]" />
+          <ArrowLeft className="h-4 w-4 text-brand" />
         </Button>
         <p className="text-red-600">{fetchError || "Customer not found."}</p>
       </div>
@@ -281,9 +282,9 @@ export default function CustomerDetailsPage() {
             variant="ghost"
             size="sm"
             onClick={() => navigate("/customer")}
-            className="p-2 rounded-full bg-[#EE1E21]/10 hover:bg-[#EE1E21]/20"
+            className="p-2 rounded-full bg-brand/10 hover:bg-brand/20"
           >
-            <ArrowLeft className="h-4 w-4 text-[#EE1E21]" />
+            <ArrowLeft className="h-4 w-4 text-brand" />
           </Button>
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
@@ -301,7 +302,7 @@ export default function CustomerDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <User className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <User className="h-5 w-5 mr-2 text-brand" />
                 Customer Information
               </CardTitle>
             </CardHeader>
@@ -369,7 +370,7 @@ export default function CustomerDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <SlidersHorizontal className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <SlidersHorizontal className="h-5 w-5 mr-2 text-brand" />
                 Service Configuration
               </CardTitle>
             </CardHeader>
@@ -389,7 +390,7 @@ export default function CustomerDetailsPage() {
                     {notif ? (
                       <>
                         {notif.email ? (
-                          <Badge className="bg-[#EE1E21]/10 text-[#EE1E21]">Email</Badge>
+                          <Badge className="bg-brand/10 text-brand">Email</Badge>
                         ) : null}
                         {notif.inApp ? (
                           <Badge className="bg-slate-100 text-slate-700">In-app</Badge>
@@ -421,7 +422,7 @@ export default function CustomerDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <Wallet className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <Wallet className="h-5 w-5 mr-2 text-brand" />
                 Account Management
               </CardTitle>
             </CardHeader>
@@ -466,7 +467,7 @@ export default function CustomerDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <Contact className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <Contact className="h-5 w-5 mr-2 text-brand" />
                 Contact Information
               </CardTitle>
             </CardHeader>
@@ -558,7 +559,7 @@ export default function CustomerDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <Calendar className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <Calendar className="h-5 w-5 mr-2 text-brand" />
                 Customer Summary
               </CardTitle>
             </CardHeader>
@@ -601,7 +602,7 @@ export default function CustomerDetailsPage() {
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center text-lg font-semibold">
-                <TrendingUp className="h-5 w-5 mr-2 text-[#EE1E21]" />
+                <TrendingUp className="h-5 w-5 mr-2 text-brand" />
                 Recent Order History
               </CardTitle>
             </CardHeader>

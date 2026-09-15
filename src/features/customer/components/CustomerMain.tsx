@@ -45,6 +45,8 @@ import { Skeleton } from "antd";
 import { Spinner } from "@/utils/spinner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { exportToExcel } from "@/utils/exportToExcel";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import type { ApiResponse } from "@/types/types";
 
 
 interface DashboardStats {
@@ -86,7 +88,7 @@ export default function CustomerMain() {
   const [summary, setSummary] = useState<DashboardStats | null>(null);
   const [loadingSummary, setLoadingSummary] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
-  const [customers,setCustomers] = useState<any[]>([])
+  const [customers,setCustomers] = useState<Customer[]>([])
   const [searchText, setSearchText] = useState("");
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -103,11 +105,11 @@ export default function CustomerMain() {
       setPagination(staffs.data.pagination);
       // toast.success(staffs.data.message)
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -131,17 +133,17 @@ export default function CustomerMain() {
     try {
       setLoadingSummary(true);
 
-      const staffs = await api.get<any>(
+      const staffs = await api.get<ApiResponse<DashboardStats>>(
         "/report/dashboard/customer-summary"
       );
       setSummary(staffs.data?.data);
       // toast.success(staffs.data.message);
       setLoadingSummary(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingSummary(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -198,8 +200,8 @@ export default function CustomerMain() {
       setIsDialogOpen(false)
       setDeleteLoading(false)
   
-    } catch (error:any) {
-      toast.error(error?.response.data.message||"Something went wrong!")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error)||"Something went wrong!")
       setDeleteLoading(false)
     }finally{
       setDeleteLoading(false)
@@ -241,7 +243,7 @@ export default function CustomerMain() {
               Export
             </Button>
             <Button
-              className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] cursor-pointer"
+              className="bg-brand hover:bg-brand-hover text-brand-accent cursor-pointer"
               onClick={() => navigate("/customer/create")}
             >
               <IoAdd className="h-4 w-4 mr-2" />
@@ -323,7 +325,7 @@ export default function CustomerMain() {
                   <div
                     className={`p-3 rounded-full ${
                       metric.color === "blue"
-                        ? "bg-blue-100 text-[#EE1E21]"
+                        ? "bg-blue-100 text-brand"
                         : metric.color === "green"
                         ? "bg-green-100 text-green-600"
                         : metric.color === "purple"
@@ -412,7 +414,7 @@ export default function CustomerMain() {
                 {loading && (
                   <TableCell colSpan={11}>
                     <div className="flex justify-center items-center py-8">
-                      <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                      <Spinner className="h-6 w-6 text-brand mr-2" />
                       <span className="text-gray-600 font-medium">
                         Loading customer data...
                       </span>
@@ -432,18 +434,18 @@ export default function CustomerMain() {
                   <TableCell className="font-medium text-gray-900">
                     <Button
                       variant="ghost"
-                      className="p-0 text-[#EE1E21] hover:text-[#cc1a1c] cursor-pointer"
+                      className="p-0 text-brand hover:text-brand-hover cursor-pointer"
                     >
                       {customer.customId}
                     </Button>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-[#EE1E21]/10 rounded-full flex items-center justify-center">
+                      <div className="w-8 h-8 bg-brand/10 rounded-full flex items-center justify-center">
                         {customer.type === "Corporate" ? (
-                          <IoBusiness className="h-4 w-4 text-[#EE1E21]" />
+                          <IoBusiness className="h-4 w-4 text-brand" />
                         ) : (
-                          <IoPerson className="h-4 w-4 text-[#EE1E21]" />
+                          <IoPerson className="h-4 w-4 text-brand" />
                         )}
                       </div>
                       <div>
@@ -518,7 +520,7 @@ export default function CustomerMain() {
                       {/* <Button
                         variant="ghost"
                         size="sm"
-                        className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                        className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/customer/edit/${customer.id}`);
@@ -529,7 +531,7 @@ export default function CustomerMain() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c]"
+                        className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover"
                       >
                         <IoLockOpen className="h-6 w-6 font-bold" />
                       </Button>
