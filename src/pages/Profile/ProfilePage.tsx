@@ -17,6 +17,7 @@ import Button from "@/components/common/Button";
 import api from "@/lib/api/api";
 import { useAuthState } from "@/hooks/useAuthState";
 import { COMPANY_LOGO_SRC, COMPANY_NAME } from "@/constants/company";
+import InitialsAvatar from "@/components/common/InitialsAvatar";
 
 const ChangePasswordSchema = Yup.object().shape({
   oldPassword: Yup.string().required("Current password is required"),
@@ -39,7 +40,7 @@ function InfoRow({
 }) {
   return (
     <div className="flex items-center gap-3 py-3 border-b border-gray-100 last:border-b-0">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EE1E21]/10 text-[#EE1E21]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
         {icon}
       </span>
       <div className="min-w-0">
@@ -61,9 +62,6 @@ export default function ProfilePage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    user?.name ?? "",
-  )}&background=0B1120&color=fff&size=128`;
 
   const handleChangePassword = async (
     values: { oldPassword: string; newPassword: string; confirmPassword: string },
@@ -102,7 +100,7 @@ export default function ProfilePage() {
       <div className="max-w-4xl space-y-6">
         {/* Profile banner */}
         <div className="rounded-lg overflow-hidden border border-gray-200 shadow-sm bg-white">
-          <div className="bg-gradient-to-r from-[#FADF4B] to-[#f2c94c] px-6 py-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-gradient-to-r from-brand-accent to-[#f2c94c] px-6 py-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <img src={COMPANY_LOGO_SRC} alt={COMPANY_NAME} className="h-12 w-auto" />
               <div>
@@ -117,14 +115,10 @@ export default function ProfilePage() {
                 <p className="font-semibold text-[#8a1a1c]">{user?.name ?? "—"}</p>
                 <p className="text-xs text-[#8a1a1c]/80">{roleName ?? "—"}</p>
               </div>
-              <img
-                src={avatarUrl}
-                alt={`${user?.name ?? "User"} avatar`}
-                className="h-14 w-14 rounded-full border-4 border-white shadow-sm"
-              />
+              <InitialsAvatar name={user?.name} className="h-14 w-14 rounded-full border-4 border-white shadow-sm text-lg" />
             </div>
           </div>
-          <div className="h-1 bg-[#EE1E21]" />
+          <div className="h-1 bg-brand" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -163,7 +157,7 @@ export default function ProfilePage() {
           {/* Change password */}
           <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
             <h2 className="text-lg font-medium text-gray-900 mb-2 flex items-center gap-2">
-              <IoKeyOutline className="text-[#EE1E21]" />
+              <IoKeyOutline className="text-brand" />
               Change Password
             </h2>
             <p className="text-xs text-gray-500 mb-4">
@@ -280,7 +274,7 @@ export default function ProfilePage() {
                   <Button
                     type="submit"
                     disabled={submitting}
-                    className="!w-full cursor-pointer hover:bg-[#cc1a1c]"
+                    className="!w-full cursor-pointer hover:bg-brand-hover"
                   >
                     {submitting ? "Updating..." : "Update Password"}
                   </Button>

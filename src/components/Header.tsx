@@ -9,6 +9,7 @@ import { BellOutlined, CheckOutlined } from "@ant-design/icons";
 import type { Notification } from "../types/types";
 import { useNotifications } from "@/lib/hooks/useNotifications";
 import { useAuthState } from "@/hooks/useAuthState";
+import InitialsAvatar from "@/components/common/InitialsAvatar";
 
 export default function Header() {
   const isCollapsed = useAppSelector((state) => state.sidebar.isCollapsed);
@@ -16,9 +17,6 @@ export default function Header() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { user, roleName } = useAuthState();
-  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    user?.name ?? ""
-  )}&background=0B1120&color=fff`;
 
   const { notifications, notificationsQuery, markAsRead } = useNotifications();
 
@@ -69,7 +67,7 @@ export default function Header() {
       <div className="flex items-center gap-2 sm:gap-3">
         <button
           onClick={() => dispatch(toggleSidebar())}
-          className="p-2 sm:p-3 hover:bg-gray-100 rounded-lg cursor-pointer text-gray-600 hover:text-[#EE1E21] transition-colors"
+          className="p-2 sm:p-3 hover:bg-gray-100 rounded-lg cursor-pointer text-gray-600 hover:text-brand transition-colors"
         >
           <FaBars className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
@@ -97,11 +95,7 @@ export default function Header() {
             <p className="text-xs text-gray-600">{roleName ?? "—"}</p>
           </div>
           <div className="relative group pr-1 sm:pr-2">
-            <img
-              src={avatarUrl}
-              alt={`${user?.name ?? "User"} Avatar`}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-gray hover:border-[#EE1E21] transition-colors cursor-pointer"
-            />
+            <InitialsAvatar name={user?.name} className="w-7 h-7 sm:w-8 sm:h-8 text-xs rounded-full border-2 border-gray hover:border-brand transition-colors cursor-pointer" />
             <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
               <div className="p-3 border-b border-gray-200 text-black">
                 <p className="text-sm font-medium text-black">{user?.name ?? "—"}</p>
@@ -134,7 +128,7 @@ export default function Header() {
         title={
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
-              <BellOutlined className="text-[#EE1E21]" />
+              <BellOutlined className="text-brand" />
               <span className="font-semibold text-lg">Notifications</span>
               {unreadCount > 0 && (
                 <Badge count={unreadCount} style={{ backgroundColor: "#e62727" }} />
@@ -145,7 +139,7 @@ export default function Header() {
                 type="text"
                 size="small"
                 onClick={handleMarkAllAsRead}
-                className="text-[#EE1E21] hover:text-[#cc1a1c]"
+                className="text-brand hover:text-brand-hover"
               >
                 Mark all as read
               </Button>
@@ -191,7 +185,7 @@ export default function Header() {
                           {item.type.replace(/_/g, " ").toUpperCase()}
                         </span>
                         {!item.read && (
-                          <span className="w-2 h-2 bg-[#EE1E21] rounded-full flex-shrink-0"></span>
+                          <span className="w-2 h-2 bg-brand rounded-full flex-shrink-0"></span>
                         )}
                       </div>
                       <p className="text-sm text-gray-600 mb-2 leading-relaxed">
