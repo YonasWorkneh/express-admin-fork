@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, useRef, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
+import { useOrderAddressGeocoding } from "@/features/orders/hooks/useOrderAddressGeocoding";
 import {
   Search,
   Download,
@@ -63,26 +64,6 @@ import { formatOrderCategoriesSummary } from "@/utils/orderCategories";
 import { getOrderTotalAmount } from "@/utils/orderTotal";
 import { Label } from "@/components/ui/label";
 
-// Helper to reverse-geocode lat/long to place name using MapAddressSelector.tsx nominatim endpoint
-const reverseGeocode = async (lat: string, lng: string) => {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`;
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) return "Unknown";
-    const data = await response.json();
-    // prefer display_name if exists, fallback to address fields or coordinates
-    if (data?.display_name) return data.display_name;
-    if (data?.address) {
-      return Object.values(data.address).filter(Boolean).join(", ");
-    }
-    return `(${lat}, ${lng})`;
-  } catch (error: unknown) {
-    console.error(error);
-    return "Unknown";
-  }
-};
 
 export interface OrderStats {
   totalOrders: {
@@ -206,121 +187,7 @@ export default function OrdersPage() {
     null,
   );
 
-  // Reverse geocode memory for this session (orderId-address purpose)
-  const geoCacheRef = useRef<Record<string, { [purpose: string]: string }>>({});
-
-  // Only decode orders with missing known pickup/delivery address
-  useEffect(() => {
-    let cancelled = false;
-    // Helper to check and decode missing labels for pickup/delivery
-    const decodeMissingAddresses = async () => {
-      let changed = false;
-      const newOrders = await Promise.all(
-        orders.map(async (order) => {
-          let pickupDisplay = order?.pickupAddress?.landMark || "";
-          let deliveryDisplay = order?.deliveryAddress?.landMark || "";
-          console.log(pickupDisplay, "order?.pickupAddress", deliveryDisplay);
-          const newPickup =
-            order?.pickupAddress &&
-            (order?.pickupAddress.addressLine === "Unknown" ||
-              order?.pickupAddress.landMark === "Unknown" ||
-              !order?.pickupAddress.addressLine ||
-              order?.pickupAddress.addressLine.trim() === "") &&
-            order?.pickupAddress.lat &&
-            order?.pickupAddress.long;
-
-          const newDelivery =
-            order?.deliveryAddress &&
-            (order?.deliveryAddress.addressLine === "Unknown" ||
-              order?.deliveryAddress.landMark === "Unknown" ||
-              !order?.deliveryAddress.addressLine ||
-              order?.deliveryAddress.addressLine.trim() === "") &&
-            order?.deliveryAddress.lat &&
-            order?.deliveryAddress.long;
-
-          const cacheKey = order.id;
-
-          // Use cache if available (avoid repeated queries)
-          if (!geoCacheRef.current[cacheKey])
-            geoCacheRef.current[cacheKey] = {};
-
-          if (newPickup && !geoCacheRef.current[cacheKey].pickup) {
-            pickupDisplay = "Loading...";
-            geoCacheRef.current[cacheKey].pickup = "Loading...";
-            // Fetch and update
-            reverseGeocode(
-              order.pickupAddress.lat,
-              order.pickupAddress.long,
-            ).then((label) => {
-              geoCacheRef.current[cacheKey].pickup = label;
-              // Update this order in the list
-              setOrders((prevOrders) =>
-                prevOrders.map((o) => {
-                  if (o.id === order.id) {
-                    return {
-                      ...o,
-                      pickupAddress: {
-                        ...o.pickupAddress,
-                        landMark: label,
-                        addressLine: label,
-                      },
-                    };
-                  }
-                  return o;
-                }),
-              );
-            });
-            changed = true;
-          } else if (geoCacheRef.current[cacheKey]?.pickup) {
-            pickupDisplay = geoCacheRef.current[cacheKey].pickup;
-          }
-
-          if (newDelivery && !geoCacheRef.current[cacheKey].delivery) {
-            deliveryDisplay = "Loading...";
-            geoCacheRef.current[cacheKey].delivery = "Loading...";
-            // Fetch and update
-            reverseGeocode(
-              order.deliveryAddress.lat,
-              order.deliveryAddress.long,
-            ).then((label) => {
-              geoCacheRef.current[cacheKey].delivery = label;
-              setOrders((prevOrders) =>
-                prevOrders.map((o) => {
-                  if (o.id === order.id) {
-                    return {
-                      ...o,
-                      deliveryAddress: {
-                        ...o.deliveryAddress,
-                        landMark: label,
-                        addressLine: label,
-                      },
-                    };
-                  }
-                  return o;
-                }),
-              );
-            });
-            changed = true;
-          } else if (geoCacheRef.current[cacheKey]?.delivery) {
-            deliveryDisplay = geoCacheRef.current[cacheKey].delivery;
-          }
-
-          return order;
-        }),
-      );
-      console.log(cancelled, "cancelled", newOrders, changed);
-      // update only if order array changed (to trigger re-render for Loading...)
-      // (not required, as setOrders is called above once label loads)
-    };
-
-    // Only decode when not loading and there are orders
-    if (!loading && orders.length > 0) {
-      decodeMissingAddresses();
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [orders, loading]);
+  useOrderAddressGeocoding(orders, setOrders, !loading);
 
   const fetchOrders = useCallback(
     async (page = 1, limit = 10) => {
@@ -645,7 +512,7 @@ export default function OrdersPage() {
             </Button>
 
             <Button
-              className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] !cursor-pointer"
+              className="bg-brand hover:bg-brand-hover text-brand-accent !cursor-pointer"
               onClick={() => navigate("/order/new")}
             >
               Create order
@@ -795,7 +662,7 @@ export default function OrdersPage() {
                   <TableRow>
                     <TableCell colSpan={12}>
                       <div className="flex justify-center items-center py-8">
-                        <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                        <Spinner className="h-6 w-6 text-brand mr-2" />
                         <span className="text-gray-600 font-medium">
                           Loading Order data...
                         </span>
@@ -829,14 +696,14 @@ export default function OrdersPage() {
                           className="flex items-center gap-1.5 max-w-[240px]"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <span className="truncate text-[#EE1E21] font-medium">
+                          <span className="truncate text-brand font-medium">
                             {order?.trackingCode}
                           </span>
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 shrink-0 text-gray-500 hover:text-[#cc1a1c]"
+                            className="h-8 w-8 shrink-0 text-gray-500 hover:text-brand-hover"
                             aria-label="Copy tracking code"
                             onClick={() => {
                               const code = order.trackingCode ?? "";
@@ -1018,7 +885,7 @@ export default function OrdersPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                  className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDialogOpen(true);
@@ -1057,7 +924,7 @@ export default function OrdersPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                  className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDialogOpen(true);
@@ -1134,7 +1001,7 @@ export default function OrdersPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                                  className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDialogOpen(true);
@@ -1161,7 +1028,7 @@ export default function OrdersPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                          className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/order/edit/${order.id.replace(/^#/, "")}`);
@@ -1305,7 +1172,6 @@ export default function OrdersPage() {
               placeholder="Search driver "
               value={driverSearch}
               onChange={(e) => {
-                console.log(e.target.value);
                 setDriverSearch(e.target.value);
                 setShowDriverDropdown(true);
                 if (!e.target.value) {
@@ -1334,7 +1200,7 @@ export default function OrdersPage() {
             <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
               {loadingDriver && (
                 <div className="flex justify-center items-center py-8">
-                  <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                  <Spinner className="h-6 w-6 text-brand mr-2" />
                 </div>
               )}
               {driver.length > 0 ? (

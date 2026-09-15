@@ -177,7 +177,7 @@ export default function ServiceTypesPage() {
             </p>
           </div>
           <Button
-            className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] !cursor-pointer shrink-0"
+            className="bg-brand hover:bg-brand-hover text-brand-accent !cursor-pointer shrink-0"
             onClick={openCreate}
           >
             <Plus className="h-4 w-4 mr-2" />
@@ -223,7 +223,7 @@ export default function ServiceTypesPage() {
                   Create a service type with a name and description.
                 </p>
                 <Button
-                  className="mt-6 bg-[#EE1E21] text-[#FADF4B] hover:bg-[#cc1a1c]"
+                  className="mt-6 bg-brand text-brand-accent hover:bg-brand-hover"
                   onClick={openCreate}
                 >
                   <Plus className="mr-2 h-4 w-4" />
@@ -279,7 +279,7 @@ export default function ServiceTypesPage() {
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-9 w-9 text-[#EE1E21] hover:text-[#cc1a1c] hover:bg-[#EE1E21]/5"
+                                className="h-9 w-9 text-brand hover:text-brand-hover hover:bg-brand/5"
                                 aria-label="Edit service type"
                                 onClick={() => openEdit(row)}
                               >
@@ -376,7 +376,7 @@ export default function ServiceTypesPage() {
               </Button>
               <Button
                 type="submit"
-                className="bg-[#EE1E21] text-[#FADF4B] hover:bg-[#cc1a1c]"
+                className="bg-brand text-brand-accent hover:bg-brand-hover"
                 disabled={createMutation.isPending}
               >
                 {createMutation.isPending ? "Saving…" : "Create"}
@@ -443,7 +443,7 @@ export default function ServiceTypesPage() {
               </Button>
               <Button
                 type="submit"
-                className="bg-[#EE1E21] text-[#FADF4B] hover:bg-[#cc1a1c]"
+                className="bg-brand text-brand-accent hover:bg-brand-hover"
                 disabled={updateMutation.isPending}
               >
                 {updateMutation.isPending ? "Saving…" : "Save changes"}

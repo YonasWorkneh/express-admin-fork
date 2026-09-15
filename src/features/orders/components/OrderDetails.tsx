@@ -119,7 +119,6 @@ export default function OrderDetails() {
   const { id: routeId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [order, setOrder] = useState<OrderDetailApi | null>(null);
-  console.log(order);
   const [loadingOrder, setLoadingOrder] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [vehicleType, setVehicleType] =
@@ -323,7 +322,7 @@ export default function OrderDetails() {
   if (loadingOrder) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3 p-6">
-        <Spinner className="h-10 w-10 text-[#EE1E21]" />
+        <Spinner className="h-10 w-10 text-brand" />
         <p className="text-gray-600">Loading order…</p>
       </div>
     );
@@ -353,10 +352,7 @@ export default function OrderDetails() {
         key={order.id}
         enableReinitialize
         initialValues={initialValues}
-        onSubmit={(values) => {
-          console.log("Order details updated:", values);
-          // Handle form submission
-        }}
+        onSubmit={() => {}}
       >
         {({ values, setFieldValue }) => (
           <Form>
@@ -365,10 +361,10 @@ export default function OrderDetails() {
               <div className="flex gap-5 items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate("/order")}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-2xl" />
+                  <IoArrowBack className="text-brand-accent text-2xl" />
                 </Button>
                 <div>
                   <h1 className="text-2xl font-medium text-gray-700">
@@ -400,7 +396,7 @@ export default function OrderDetails() {
                 </Button>
                 <Button
                   type="button"
-                  className="!cursor-pointer !bg-[#EE1E21] hover:!bg-[#cc1a1c]"
+                  className="!cursor-pointer !bg-brand hover:!bg-brand-hover"
                   onClick={() =>
                     navigate(`/order/edit/${order.id.replace(/^#/, "")}`)
                   }
@@ -596,7 +592,7 @@ export default function OrderDetails() {
                         <p className="font-medium mt-1">
                           {loadingVehicleType ? (
                             <span className="inline-flex items-center gap-2 text-gray-500">
-                              <Spinner className="h-4 w-4 text-[#EE1E21]" />
+                              <Spinner className="h-4 w-4 text-brand" />
                               Loading…
                             </span>
                           ) : (
@@ -986,12 +982,12 @@ export default function OrderDetails() {
                       </Table>
 
                       {groupedOrders.length > 0 && (
-                        <div className="bg-[#EE1E21]/5 p-3 rounded-lg">
-                          <p className="text-[#EE1E21] text-sm font-medium">
+                        <div className="bg-brand/5 p-3 rounded-lg">
+                          <p className="text-brand text-sm font-medium">
                             {groupedOrders.length} order(s) selected for
                             grouping
                           </p>
-                          <p className="text-[#EE1E21] text-xs">
+                          <p className="text-brand text-xs">
                             These orders will be bundled for efficient delivery
                             routing.
                           </p>

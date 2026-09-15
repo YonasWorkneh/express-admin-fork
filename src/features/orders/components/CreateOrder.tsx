@@ -36,7 +36,6 @@ import {
 } from "react-icons/md";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import * as Yup from "yup";
 import api from "@/lib/api/api";
 import toast from "react-hot-toast";
 import type { Branch, BranchListResponse } from "@/types/types";
@@ -44,401 +43,49 @@ import { Spinner } from "@/utils/spinner";
 import { ConfigProvider, Select as Style2 } from "antd";
 import { useServiceTypes } from "@/hooks/useServiceTypes";
 import { useOrderItemCategories } from "@/hooks/useOrderItemCategories";
-import { mapOrderCategoryLinesToForm } from "@/utils/orderCategories";
 import { useFleetVehicleTypesForServiceTypeQuery } from "@/hooks/useDriverCommissionConfig";
 import type { FleetVehicleTypeListItem } from "@/lib/api/fleet";
 import { VehicleTypeThumbnail } from "@/lib/vehicleTypeVisual";
 import { cn } from "@/lib/utils";
 import { DateTimePicker } from "@/components/ui/date-picker";
 import { fetchOrderById } from "@/lib/api/orders";
-import { createPayment, validateCoupon, type CreatePaymentInput } from "@/lib/api/payment";
-import type { OrderDetailApi } from "@/types/orderDetail";
-import { format } from "date-fns";
+import { createPayment, validateCoupon } from "@/lib/api/payment";
+import { BRAND_COLORS } from "@/constants/brand";
+import {
+  ETHIO_COUNTRY_CODE,
+  createDevPrefillFormValues,
+  createEmptyFormValues,
+  mapOrderDetailToFormValues,
+  normalizeEthioMobileLocalInput,
+  type OrderFormValues,
+} from "@/features/orders/lib/orderForm";
+import { buildOrderValidationSchema } from "@/features/orders/lib/orderFormSchema";
+import {
+  applyParcelDimensions,
+  applySenderToShipmentPayload,
+  buildCategoriesPayload,
+  buildConvertedShipment,
+  diffShipmentPayload,
+  type ConvertedShipment,
+} from "@/features/orders/lib/orderPayload";
+import {
+  formatOrderMoney,
+  getCouponAmountMissingMessage,
+  getOrderAmount,
+  type OrderSummaryBreakdown,
+  type OrderSummaryData,
+  type OrderSummaryVehicle,
+  type PricingSummaryApiData,
+} from "@/features/orders/lib/orderPricing";
+import {
+  PAYMENT_DETAIL_FIELDS,
+  buildPaymentInput,
+  type PaymentMethodId,
+} from "@/features/orders/lib/orderPayment";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
-// import { useOrders } from "@/hooks/useOrders"; // custom hook
 
-function isoToDatetimeLocal(iso?: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return format(d, "yyyy-MM-dd'T'HH:mm");
-}
 
-const ETHIO_COUNTRY_CODE = "+251";
-const phoneRegex = /^\+251[79]\d{8}$/;
-
-/** Only digits; first digit must be 7 or 9; max 9 digits total. */
-function normalizeEthioMobileLocalInput(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  let out = "";
-  for (let i = 0; i < digits.length && out.length < 9; i++) {
-    const ch = digits[i]!;
-    if (out.length === 0) {
-      if (ch === "7" || ch === "9") out += ch;
-    } else {
-      out += ch;
-    }
-  }
-  return out;
-}
-
-function createEmptyFormValues() {
-  return {
-    serviceTypeId: "",
-    fulfillmentType: "DROPOFF",
-    name: "",
-    email: "",
-    phone: ETHIO_COUNTRY_CODE,
-    weight: 0,
-    categoryIds: [] as string[],
-    /** Per-category quantity, keyed by categoryId — one entry per selected category. */
-    categoryQuantities: {} as Record<string, number>,
-    isFragile: false,
-    shipmentType: "",
-    shippingScope: "",
-    length: 0,
-    width: 0,
-    height: 0,
-    pickupAddress: "",
-    pickupLatitude: 0,
-    pickupLongitude: 0,
-    cost: 0,
-    senderEntity: "",
-    isUnusual: false,
-    destination: "",
-    unusualReason: "",
-    receiverName: "",
-    receiverEmail: "",
-    receiverPhone: ETHIO_COUNTRY_CODE,
-    receiverAddress: "",
-    receiverLatitude: 0,
-    receiverLongitude: 0,
-    pickupDate: "",
-    deliveryDate: "",
-    branchId: "",
-    branchSearch: "",
-    originCity: "",
-    destinationCity: "",
-    selectedVehicleTypeId: "",
-    sessionId: "",
-    vehicleTypeIds: [] as string[],
-    validatedNotes: "",
-    finalPrice: 0,
-    paymentType: "",
-    // Cash
-    receiptNumber: "",
-    // Bank transfer
-    bankName: "",
-    referenceNumber: "",
-    accountName: "",
-    accountNumber: "",
-    depositedAt: "",
-    // Check
-    checkNumber: "",
-    checkIssueDate: "",
-    checkDueDate: "",
-    payerName: "",
-    // Credit
-    couponCode: "",
-    couponValidated: false,
-  };
-}
-
-type DevPrefillOptions = {
-  serviceTypeId?: string;
-  categoryIds?: string[];
-  branchId?: string;
-  branchSearch?: string;
-};
-
-/** Dev-only: sensible sample values for every create-order field except emails. */
-function createDevPrefillFormValues(options: DevPrefillOptions = {}) {
-  const base = createEmptyFormValues();
-  const now = new Date();
-  const pickup = new Date(now.getTime() + 2 * 60 * 60 * 1000);
-  const delivery = new Date(now.getTime() + 26 * 60 * 60 * 1000);
-  const categoryIds = options.categoryIds ?? [];
-  const categoryQuantities = Object.fromEntries(
-    categoryIds.map((id, index) => [id, index === 0 ? 2 : 1]),
-  );
-
-  return {
-    ...base,
-    serviceTypeId: options.serviceTypeId ?? "",
-    fulfillmentType: "DROPOFF",
-    name: "Abebe Kebede",
-    email: "",
-    phone: `${ETHIO_COUNTRY_CODE}911234567`,
-    weight: 2.5,
-    categoryIds,
-    categoryQuantities,
-    isFragile: true,
-    shipmentType: "PARCEL",
-    shippingScope: "TOWN",
-    length: 30,
-    width: 20,
-    height: 15,
-    pickupAddress: "Bole Road, near Edna Mall, Addis Ababa",
-    pickupLatitude: 8.9806,
-    pickupLongitude: 38.7578,
-    cost: 0,
-    senderEntity: "",
-    isUnusual: false,
-    destination: "TOWN",
-    unusualReason: "",
-    receiverName: "Sara Hailu",
-    receiverEmail: "",
-    receiverPhone: `${ETHIO_COUNTRY_CODE}922345678`,
-    receiverAddress: "CMC Michael, near Friendship Business Center, Addis Ababa",
-    receiverLatitude: 9.0227,
-    receiverLongitude: 38.7469,
-    pickupDate: format(pickup, "yyyy-MM-dd'T'HH:mm"),
-    deliveryDate: format(delivery, "yyyy-MM-dd'T'HH:mm"),
-    branchId: options.branchId ?? "",
-    branchSearch: options.branchSearch ?? "",
-    originCity: "Addis Ababa",
-    destinationCity: "Addis Ababa",
-    selectedVehicleTypeId: "",
-    sessionId: "",
-    vehicleTypeIds: [] as string[],
-    validatedNotes: "Dev prefill — sample notes",
-    finalPrice: 0,
-    paymentType: "bank_transfer",
-    receiptNumber: "RCPT-DEV-001",
-    bankName: "Commercial Bank of Ethiopia",
-    referenceNumber: "TRX-DEV-998877",
-    accountName: "Abebe Kebede",
-    accountNumber: "1000123456789",
-    depositedAt: format(now, "yyyy-MM-dd'T'HH:mm"),
-    checkNumber: "CHK-000451",
-    checkIssueDate: format(now, "yyyy-MM-dd"),
-    checkDueDate: format(delivery, "yyyy-MM-dd"),
-    payerName: "Abebe Kebede",
-    couponCode: "CRD-DEVTEST01",
-    couponValidated: false,
-  };
-}
-
-function mapOrderDetailToFormValues(o: OrderDetailApi) {
-  const base = createEmptyFormValues();
-  const st = o.serviceType;
-  const serviceTypeId =
-    typeof st === "object" && st && "id" in st ? (st as { id: string }).id : "";
-  const lat = Number.parseFloat(String(o.deliveryAddress?.lat ?? 0)) || 0;
-  const lng = Number.parseFloat(String(o.deliveryAddress?.long ?? 0)) || 0;
-  const addrParts = [
-    o.deliveryAddress?.addressLine,
-    o.deliveryAddress?.landMark,
-    o.deliveryAddress?.city,
-  ].filter(Boolean);
-  const vehicleTypeId = o.vehicleTypeId?.trim();
-  const pickupLat = Number.parseFloat(String(o.pickupAddress?.lat ?? 0)) || 0;
-  const pickupLng = Number.parseFloat(String(o.pickupAddress?.long ?? 0)) || 0;
-  const pickupAddrParts = [
-    o.pickupAddress?.addressLine,
-    o.pickupAddress?.landMark,
-    o.pickupAddress?.city,
-  ].filter(Boolean);
-
-  const { categoryIds, categoryQuantities } = mapOrderCategoryLinesToForm(o);
-
-  return {
-    ...base,
-    serviceTypeId,
-    fulfillmentType: (o.fulfillmentType as string) || "DROPOFF",
-    receiverName: o.receiver?.name ?? "",
-    receiverEmail: o.receiver?.email ?? "",
-    receiverPhone: o.receiver?.phone || ETHIO_COUNTRY_CODE,
-    receiverAddress: addrParts.join(", ") || "",
-    receiverLatitude: lat,
-    receiverLongitude: lng,
-    pickupAddress: pickupAddrParts.join(", ") || "",
-    pickupLatitude: pickupLat,
-    pickupLongitude: pickupLng,
-    weight: o.weight ?? 0,
-    isFragile: Boolean(o.isFragile),
-    isUnusual: Boolean(o.isUnusual),
-    unusualReason: o.unusualReason ?? "",
-    shipmentType: (o.shipmentType as string) ?? "",
-    destination: String(o.shippingScope ?? "TOWN").toUpperCase(),
-    categoryIds,
-    categoryQuantities,
-    length: o.length ?? 0,
-    width: o.width ?? 0,
-    height: o.height ?? 0,
-    branchId: o.branch?.id ?? "",
-    branchSearch: o.branch?.name ?? "",
-    vehicleTypeIds: vehicleTypeId ? [vehicleTypeId] : [],
-    validatedNotes: o.validatedNotes ?? o.notes ?? "",
-    finalPrice: typeof o.finalPrice === "number" ? o.finalPrice : 0,
-    pickupDate: isoToDatetimeLocal(o.pickupDate),
-    deliveryDate: isoToDatetimeLocal(o.deliveryDate),
-    name: o.customer?.name ?? "",
-    email: o.customer?.email ?? "",
-    phone: o.customer?.phone || ETHIO_COUNTRY_CODE,
-    originCity: o.originCityRaw ?? "",
-    destinationCity: o.destinationCityRaw ?? "",
-    selectedVehicleTypeId: "",
-    sessionId: "",
-  };
-}
-
-const buildOrderValidationSchema = () =>
-  Yup.object().shape({
-    receiverName: Yup.string().required("Receiver name is required"),
-    receiverEmail: Yup.string().email("Invalid email"),
-    receiverPhone: Yup.string()
-      .matches(
-        phoneRegex,
-        "Phone must be +251 followed by 9 digits, starting with 9 or 7",
-      )
-      .required("Receiver phone is required"),
-    receiverAddress: Yup.string().required("Delivery address is required"),
-    pickupAddress: Yup.string().when("fulfillmentType", {
-      is: "PICKUP",
-      then: (schema) => schema.required("Pickup address is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    serviceTypeId: Yup.string().required("Service type is required"),
-    fulfillmentType: Yup.string().required("Fulfillment type is required"),
-    weight: Yup.number()
-      .min(0.1, "Weight must be greater than 0")
-      .required("Weight is required"),
-    destination: Yup.string().required("Destination is required"),
-    unusualReason: Yup.string().when("isUnusual", {
-      is: true,
-      then: (schema) =>
-        schema.required("Reason is required when item is marked unusual"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    vehicleTypeIds: Yup.array()
-      .of(Yup.string())
-      .when("fulfillmentType", {
-        is: "PICKUP",
-        then: (schema) => schema.min(1, "Select at least one vehicle type"),
-        otherwise: (schema) => schema,
-      }),
-    name: Yup.string().required("Name is required"),
-    email: Yup.string().email("Invalid email"),
-    phone: Yup.string()
-      .matches(
-        phoneRegex,
-        "Phone must be +251 followed by 9 digits, starting with 9 or 7",
-      )
-      .required("Phone is required"),
-    paymentType: Yup.string().required("Select a payment method"),
-    receiptNumber: Yup.string().when("paymentType", {
-      is: "direct_cash",
-      then: (schema) => schema.required("Receipt number is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    bankName: Yup.string().when("paymentType", {
-      is: (v: string) => v === "bank_transfer" || v === "check",
-      then: (schema) => schema.required("Bank name is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    referenceNumber: Yup.string().when("paymentType", {
-      is: "bank_transfer",
-      then: (schema) => schema.required("Reference number is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    accountName: Yup.string().when("paymentType", {
-      is: "bank_transfer",
-      then: (schema) => schema.required("Account name is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    accountNumber: Yup.string().when("paymentType", {
-      is: "bank_transfer",
-      then: (schema) => schema.required("Account number is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    depositedAt: Yup.string().when("paymentType", {
-      is: "bank_transfer",
-      then: (schema) => schema.required("Deposit date is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    checkNumber: Yup.string().when("paymentType", {
-      is: "check",
-      then: (schema) => schema.required("Check number is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    checkIssueDate: Yup.string().when("paymentType", {
-      is: "check",
-      then: (schema) => schema.required("Check issue date is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    checkDueDate: Yup.string().when("paymentType", {
-      is: "check",
-      then: (schema) => schema.required("Check due date is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    payerName: Yup.string().when("paymentType", {
-      is: "check",
-      then: (schema) => schema.required("Payer name is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    couponCode: Yup.string().when("paymentType", {
-      is: "credit",
-      then: (schema) => schema.required("Coupon code is required"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-    couponValidated: Yup.boolean().when("paymentType", {
-      is: "credit",
-      then: (schema) =>
-        schema.oneOf([true], "Validate the coupon code before submitting"),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-  });
-
-interface ConvertedShipment {
-  name?: any;
-  email?: any;
-  phone?: any;
-  receiverName: any;
-  receiverEmail?: any;
-  receiverPhone: any;
-  serviceTypeId: any;
-  fulfillmentType: any;
-  weight: any;
-  categories?: { categoryId: string; quantity: number }[];
-  isFragile: any;
-  shipmentType: any;
-  shippingScope: any;
-
-  isDelivery?: any;
-  pickupAddress?: {
-    lat: any;
-    long: any;
-  };
-
-  deliveryAddress: {
-    lat: any;
-    long: any;
-  };
-
-  isUnusual: any;
-  unusualReason: any;
-  // cost: any;
-  pickupDate?: any;
-  deliveryDate?: any;
-  branchId?: any;
-
-  width?: any;
-  height?: any;
-  length?: any;
-
-  // NEW FIELDS FOR INTERNATIONAL OR REGIONAL ORDERS ONLY
-  originCity?: any;
-  destinationCity?: any;
-  selectedVehicleTypeId?: string;
-  /** From pricing summary vehicle row — required with selected vehicle for submit. */
-  sessionId?: string;
-  vehicleTypeIds?: string[];
-
-  // Payment — created via POST /payment before order creation, then payment details are echoed onto the order payload.
-  paymentType?: string;
-  payment?: CreatePaymentInput;
-}
 
 /** Input styling that reads clearly as an editable field inside a `FieldCell` */
 const tableInputClass =
@@ -489,12 +136,6 @@ function FieldTable({
   );
 }
 
-type PaymentMethodId =
-  | "bank_transfer"
-  | "direct_cash"
-  | "cash_on_delivery"
-  | "credit"
-  | "check";
 
 const PAYMENT_METHODS: {
   id: PaymentMethodId;
@@ -504,50 +145,30 @@ const PAYMENT_METHODS: {
   {
     id: "bank_transfer",
     label: "Direct bank transfer",
-    icon: (c) => <MdAccountBalance className={cn(c, "text-[#EE1E21]")} />,
+    icon: (c) => <MdAccountBalance className={cn(c, "text-brand")} />,
   },
   {
     id: "direct_cash",
     label: "Direct Cash",
-    icon: (c) => <MdAttachMoney className={cn(c, "text-[#EE1E21]")} />,
+    icon: (c) => <MdAttachMoney className={cn(c, "text-brand")} />,
   },
   {
     id: "cash_on_delivery",
     label: "Cash on Delivery",
-    icon: (c) => <MdLocalShipping className={cn(c, "text-[#EE1E21]")} />,
+    icon: (c) => <MdLocalShipping className={cn(c, "text-brand")} />,
   },
   {
     id: "credit",
     label: "Credit",
-    icon: (c) => <MdCreditCard className={cn(c, "text-[#EE1E21]")} />,
+    icon: (c) => <MdCreditCard className={cn(c, "text-brand")} />,
   },
   {
     id: "check",
     label: "Check",
-    icon: (c) => <MdOutlineReceiptLong className={cn(c, "text-[#EE1E21]")} />,
+    icon: (c) => <MdOutlineReceiptLong className={cn(c, "text-brand")} />,
   },
 ];
 
-/** Which extra form fields each payment method collects, beyond `paymentType`. */
-const PAYMENT_DETAIL_FIELDS: Record<PaymentMethodId, string[]> = {
-  direct_cash: ["receiptNumber"],
-  bank_transfer: [
-    "bankName",
-    "referenceNumber",
-    "accountName",
-    "accountNumber",
-    "depositedAt",
-  ],
-  check: [
-    "bankName",
-    "checkNumber",
-    "checkIssueDate",
-    "checkDueDate",
-    "payerName",
-  ],
-  credit: ["couponCode"],
-  cash_on_delivery: [],
-};
 
 /** One payment-detail input bound to Formik state, with inline error text. */
 function PaymentField({
@@ -704,7 +325,7 @@ function PaymentMethodSection({
               className={cn(
                 "flex flex-col items-center gap-2 rounded-lg border p-4 text-center transition-colors cursor-pointer",
                 selected
-                  ? "border-[#EE1E21] bg-[#EE1E21]/5 ring-2 ring-[#EE1E21]"
+                  ? "border-brand bg-brand/5 ring-2 ring-brand"
                   : showError
                     ? "border-red-500 bg-white"
                     : "border-primary bg-white hover:border-primary/40",
@@ -833,11 +454,11 @@ function PaymentMethodSection({
                 type="button"
                 disabled={validatingCoupon}
                 onClick={() => void handleValidateCoupon()}
-                className="shrink-0 rounded-lg bg-[#EE1E21] px-4 py-3 text-sm font-medium text-[#FADF4B] hover:bg-[#cc1a1c] disabled:opacity-60 cursor-pointer"
+                className="shrink-0 rounded-lg bg-brand px-4 py-3 text-sm font-medium text-brand-accent hover:bg-brand-hover disabled:opacity-60 cursor-pointer"
               >
                 {validatingCoupon ? (
                   <span className="inline-flex items-center gap-2">
-                    <Spinner className="h-4 w-4 text-[#FADF4B]" />
+                    <Spinner className="h-4 w-4 text-brand-accent" />
                     Validating…
                   </span>
                 ) : (
@@ -879,347 +500,9 @@ function PaymentMethodSection({
   );
 }
 
-interface OrderSummaryBreakdown {
-  categoryId?: string;
-  qty?: number;
-  actualWeight?: number;
-  chargeableWeight?: number;
-  basePrice?: number;
-  distance?: number;
-}
 
-interface OrderSummaryVehicle {
-  sessionId?: string;
-  vehicleTypeId: string;
-  vehicleName?: string;
-  imageUrl?: string | null;
-  type?: string;
-  commission?: number;
-  totalPrice?: number;
-}
 
-interface OrderSummaryData {
-  breakdown: OrderSummaryBreakdown | null;
-  vehicles: OrderSummaryVehicle[];
-  currency?: string;
-}
 
-/** Response shape from `POST /pricing/order/summary` (accept drop-off verify). */
-export interface PricingVehicleLine {
-  commission?: number;
-  imageUrl: string | null;
-  iconUrl?: string | null;
-  profit?: number;
-  sessionId: string;
-  totalPrice: number;
-  type?: string;
-  vat?: number;
-  vehicleName: string;
-  vehicleTypeId: string;
-}
-
-export interface PricingData {
-  baseFee: number;
-  distanceKm: number;
-  sessionId: string;
-  vehicles: PricingVehicleLine[];
-}
-
-export interface PricingResponse {
-  success: boolean;
-  message: string;
-  data: PricingData;
-}
-
-/** API may return `PricingData` and/or legacy `breakdown` / `currency` fields */
-type PricingSummaryApiData = Partial<PricingData> & {
-  breakdown?: OrderSummaryBreakdown;
-  currency?: string;
-  result?: { currency?: string };
-  vehicles?: unknown[];
-};
-
-function applySenderToShipmentPayload(
-  converted: ConvertedShipment,
-  values: {
-    name?: string;
-    email?: string;
-    phone?: string;
-  },
-) {
-  converted.name = String(values.name ?? "").trim();
-  if (values.email) converted.email = String(values.email ?? "").trim();
-  converted.phone = String(values.phone ?? "").trim();
-}
-
-/** Builds the `categories` array (categoryId + per-category quantity) shared by the pricing estimate and order-create payloads. */
-function buildCategoriesPayload(
-  _values: any,
-): { categoryId: string; quantity: number }[] {
-  const ids: string[] = Array.from(
-    new Set(
-      (Array.isArray(_values.categoryIds) ? _values.categoryIds : [])
-        .map((id: unknown) => String(id ?? "").trim())
-        .filter(Boolean) as string[],
-    ),
-  );
-  const quantities = _values.categoryQuantities || {};
-  return ids.map((categoryId) => ({
-    categoryId,
-    quantity: Number(quantities[categoryId]) || 1,
-  }));
-}
-
-/** Include parcel dimensions only when > 0 so zeros are omitted from the payload. */
-function applyParcelDimensions(
-  converted: ConvertedShipment,
-  values: {
-    shipmentType?: string;
-    width?: unknown;
-    height?: unknown;
-    length?: unknown;
-  },
-) {
-  if (values.shipmentType !== "PARCEL") return;
-  const width = Number(values.width);
-  const height = Number(values.height);
-  const length = Number(values.length);
-  if (Number.isFinite(width) && width > 0) converted.width = width;
-  if (Number.isFinite(height) && height > 0) converted.height = height;
-  if (Number.isFinite(length) && length > 0) converted.length = length;
-}
-
-/** Builds the API shipment payload from form values; shared so edit-mode can diff against the originally loaded values. */
-function buildConvertedShipment(
-  _values: any,
-  isGeneralEdit: boolean,
-): ConvertedShipment {
-  const isPickupSubmit = _values.fulfillmentType === "PICKUP";
-  const converted: ConvertedShipment = {
-    receiverName: _values.receiverName,
-
-    receiverPhone: _values.receiverPhone,
-
-    serviceTypeId: _values.serviceTypeId,
-    fulfillmentType: _values.fulfillmentType,
-    isDelivery: isPickupSubmit,
-
-    weight: _values.weight,
-    isFragile: _values.isFragile,
-    shipmentType: _values.shipmentType,
-    shippingScope: _values.destination,
-
-    deliveryAddress: {
-      lat: String(_values.receiverLatitude),
-      long: String(_values.receiverLongitude),
-    },
-
-    isUnusual: _values.isUnusual,
-    unusualReason: _values.unusualReason,
-
-    deliveryDate: _values.deliveryDate
-      ? new Date(_values.deliveryDate).toISOString()
-      : undefined,
-    vehicleTypeIds: [...(_values.vehicleTypeIds || [])],
-  };
-
-  if (!isGeneralEdit) {
-    converted.selectedVehicleTypeId = _values.selectedVehicleTypeId;
-    converted.sessionId = _values.sessionId?.trim();
-  }
-  if (_values.receiverEmail != "")
-    converted.receiverEmail = _values.receiverEmail;
-
-  if (_values.fulfillmentType === "PICKUP") {
-    converted.pickupAddress = {
-      lat: String(_values.pickupLatitude),
-      long: String(_values.pickupLongitude),
-    };
-    if (_values.pickupDate) {
-      converted.pickupDate = new Date(_values.pickupDate).toISOString();
-    }
-  }
-
-  if (
-    _values.destination === "REGIONAL" ||
-    _values.destination === "INTERNATIONAL"
-  ) {
-    converted.originCity = _values.originCity;
-    converted.destinationCity = _values.destinationCity;
-  }
-
-  const branchIdTrim = String(_values.branchId ?? "").trim();
-  if (branchIdTrim) {
-    converted.branchId = branchIdTrim;
-  }
-
-  applySenderToShipmentPayload(converted, _values);
-
-  const categories = buildCategoriesPayload(_values);
-  if (categories.length > 0) {
-    converted.categories = categories;
-  }
-
-  applyParcelDimensions(converted, _values);
-
-  return converted;
-}
-
-/** Shallow key diff (deep-compared via JSON) between the submitted and originally loaded payload, so edit PATCHes only send what changed. */
-function diffShipmentPayload(
-  current: ConvertedShipment,
-  original: ConvertedShipment,
-): Partial<ConvertedShipment> {
-  const changed: Partial<ConvertedShipment> = {};
-  (Object.keys(current) as (keyof ConvertedShipment)[]).forEach((key) => {
-    if (JSON.stringify(current[key]) !== JSON.stringify(original[key])) {
-      (changed as Record<string, unknown>)[key] = current[key];
-    }
-  });
-  return changed;
-}
-
-function formatOrderMoney(
-  amount: number | undefined,
-  currency?: string,
-): string {
-  if (amount === undefined || Number.isNaN(amount)) return "—";
-  const c = currency?.trim();
-  if (c && c.length === 3) {
-    try {
-      return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: c,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }).format(amount);
-    } catch {
-      /* invalid ISO code */
-    }
-  }
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
-
-/** For PICKUP, the price of the selected vehicle; otherwise the flat estimate for the order. */
-function getOrderAmount(
-  values: {
-    fulfillmentType?: string;
-    selectedVehicleTypeId?: string;
-    sessionId?: string;
-    finalPrice?: number;
-  },
-  summary: OrderSummaryData | null,
-): number | undefined {
-  if (!summary) return undefined;
-
-  const selectedVehicle = summary.vehicles.find(
-    (v) =>
-      v.vehicleTypeId === values.selectedVehicleTypeId &&
-      (v.sessionId?.trim() ?? "") === String(values.sessionId ?? "").trim(),
-  );
-  if (
-    selectedVehicle?.totalPrice != null &&
-    Number.isFinite(selectedVehicle.totalPrice) &&
-    selectedVehicle.totalPrice > 0
-  ) {
-    return selectedVehicle.totalPrice;
-  }
-
-  if (values.fulfillmentType === "PICKUP") {
-    // Estimate exists, but the user still needs to pick a priced vehicle option.
-    return undefined;
-  }
-
-  const candidates = [
-    summary.breakdown?.basePrice,
-    summary.vehicles[0]?.totalPrice,
-    typeof values.finalPrice === "number" ? values.finalPrice : undefined,
-  ];
-  for (const candidate of candidates) {
-    if (candidate != null && Number.isFinite(candidate) && candidate > 0) {
-      return candidate;
-    }
-  }
-  return undefined;
-}
-
-function getCouponAmountMissingMessage(
-  values: { fulfillmentType?: string; selectedVehicleTypeId?: string },
-  summary: OrderSummaryData | null,
-): string {
-  if (!summary) {
-    return "Estimate the order first so the coupon amount is known.";
-  }
-  if (
-    values.fulfillmentType === "PICKUP" &&
-    !String(values.selectedVehicleTypeId ?? "").trim()
-  ) {
-    return "Select a vehicle option first so the coupon amount is known.";
-  }
-  return "Could not determine the order amount for this coupon. Re-estimate the order and try again.";
-}
-
-/** Builds the POST /payment body for the chosen method from the payment-section form fields. */
-function buildPaymentInput(
-  paymentType: PaymentMethodId,
-  amount: number,
-  currency: string,
-  values: Record<string, unknown>,
-  receivedBy: { id: string; name: string } | null,
-): CreatePaymentInput {
-  const str = (key: string) => String(values[key] ?? "").trim();
-  switch (paymentType) {
-    case "direct_cash":
-      return {
-        method: "CASH",
-        amount,
-        currency,
-        receivedById: receivedBy?.id ?? "",
-        receivedByName: receivedBy?.name ?? "",
-        receiptNumber: str("receiptNumber"),
-      };
-    case "bank_transfer":
-      return {
-        method: "BANK_TRANSFER",
-        amount,
-        currency,
-        bankName: str("bankName"),
-        referenceNumber: str("referenceNumber"),
-        accountName: str("accountName"),
-        accountNumber: str("accountNumber"),
-        depositedAt: values.depositedAt
-          ? new Date(String(values.depositedAt)).toISOString()
-          : "",
-      };
-    case "check":
-      return {
-        method: "CHECK",
-        amount,
-        currency,
-        bankName: str("bankName"),
-        checkNumber: str("checkNumber"),
-        checkIssueDate: str("checkIssueDate"),
-        checkDueDate: str("checkDueDate"),
-        payerName: str("payerName"),
-      };
-    case "credit":
-      return {
-        method: "CREDIT",
-        amount,
-        currency,
-        couponCode: str("couponCode"),
-      };
-    case "cash_on_delivery":
-      return {
-        method: "CASH_ON_DELIVERY",
-        amount,
-        currency,
-      };
-  }
-}
 
 function VehicleTypeTile({
   vt,
@@ -1237,7 +520,7 @@ function VehicleTypeTile({
       className={cn(
         "border rounded-lg p-3 flex flex-col items-center gap-2 transition-colors text-center cursor-pointer",
         selected
-          ? "border-[#EE1E21] bg-[#EE1E21]/5 ring-2 ring-[#EE1E21]"
+          ? "border-brand bg-brand/5 ring-2 ring-brand"
           : "border-primary hover:border-primary/40 bg-white",
       )}
     >
@@ -1306,7 +589,7 @@ function OrderVehicleTypesSection({
         )}
         {trimmedServiceTypeId && loadingVehicleTypes && (
           <div className="flex items-center gap-2 py-4 text-gray-600">
-            <Spinner className="h-6 w-6 text-[#EE1E21]" />
+            <Spinner className="h-6 w-6 text-brand" />
             Loading vehicle types…
           </div>
         )}
@@ -1437,12 +720,12 @@ export default function OrderForm() {
       );
       setBranches(response.data.data);
       setLoadingBranch(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingBranch(false);
       setBranchesError(true);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error);
@@ -1499,7 +782,7 @@ export default function OrderForm() {
   }, [isEditingOrder, editOrderId, navigate]);
 
   const onEstimate = async (
-    _values: any,
+    _values: OrderFormValues,
     setFieldValue: (field: string, value: unknown) => void,
   ) => {
     const isPickupEstimate = _values.fulfillmentType === "PICKUP";
@@ -1575,8 +858,6 @@ export default function OrderForm() {
       converted.destinationCity = _values.destinationCity;
     }
 
-    console.log("converted: ", converted);
-
     applySenderToShipmentPayload(converted, _values);
 
     const categoriesEstimate = buildCategoriesPayload(_values);
@@ -1646,16 +927,15 @@ export default function OrderForm() {
         }
       }
       setPriceLoading(false);
-    } catch (error: any) {
-      console.log(error.response?.data);
-      toast.error(error?.response?.data?.message || "Somethign went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Somethign went wrong!");
     } finally {
       setPriceLoading(false);
     }
   };
 
   const handleSubmit = async (
-    _values: any,
+    _values: OrderFormValues,
     { resetForm }: { resetForm: () => void },
   ) => {
     if (isDropoffAcceptEdit) {
@@ -1714,9 +994,9 @@ export default function OrderForm() {
 
       try {
         await createPayment(paymentInput);
-      } catch (error: any) {
+      } catch (error) {
         toast.error(
-          error?.response?.data?.message || "Payment could not be recorded.",
+          getApiErrorMessage(error) || "Payment could not be recorded.",
         );
         setLoading(false);
         return;
@@ -1725,7 +1005,6 @@ export default function OrderForm() {
       converted.payment = paymentInput;
 
       const res = await api.post("/order", converted);
-      console.log("res of create order: ", res.data);
       toast.success(res.data?.message);
       // const tracking = generateTrackingNumber();
       const trackingCode = res.data.data?.trackingCode ?? "";
@@ -1734,9 +1013,8 @@ export default function OrderForm() {
       setIsSuccessModalOpen(true);
       resetForm();
       setOrderSummary(null);
-    } catch (error: any) {
-      console.log(error.response?.data);
-      toast.error(error?.response?.data?.message || "Somethign went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Somethign went wrong!");
     } finally {
       setLoading(false);
     }
@@ -1824,7 +1102,7 @@ export default function OrderForm() {
     <div className="px-6 py-2 bg-white relative">
       {loadingEditOrder && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 rounded-lg">
-          <Spinner className="h-10 w-10 text-[#EE1E21]" />
+          <Spinner className="h-10 w-10 text-brand" />
         </div>
       )}
       <Formik
@@ -1852,7 +1130,7 @@ export default function OrderForm() {
                 <div className="h-full top-0 left-0 flex items-center gap-3 mb-2">
                   <Button
                     type="button"
-                    className="!text-[#FADF4B] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-lg !p-0 !py-0 flex items-center justify-center !cursor-pointer !w-[60px]"
+                    className="!text-brand-accent bg-brand hover:bg-brand !rounded-lg !p-0 !py-0 flex items-center justify-center !cursor-pointer !w-[60px]"
                     onClick={() => navigate(-1)}
                   >
                     Back
@@ -1889,7 +1167,7 @@ export default function OrderForm() {
                 </div>
                 {/* <div className="flex gap-5 items-center justify-center mb-6">
                 <div className="flex gap-4 items-center">
-                  <IoLogoDropbox className="text-4xl text-[#EE1E21]" />
+                  <IoLogoDropbox className="text-4xl text-brand" />
                   <h1 className="text-2xl font-medium text-gray-700">
                     {isDropoffAcceptEdit
                       ? "Accept drop-off"
@@ -1901,7 +1179,7 @@ export default function OrderForm() {
               {/* Waybill document: banner + Shipper/Consignee + Shipment + Service Info + Vehicle Types + Complete Order, all one table */}
               <div className="rounded-lg overflow-hidden border border-primary mb-6 bg-white">
                 {/* Company banner header row */}
-                <div className="bg-[#FADF4B] px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-brand-accent px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                   <img
                     src={COMPANY_LOGO_SRC}
                     alt={COMPANY_NAME}
@@ -1916,7 +1194,7 @@ export default function OrderForm() {
                     </p>
                   </div>
                 </div>
-                <div className="h-1 bg-[#EE1E21]" />
+                <div className="h-1 bg-brand" />
                 {/* Shipper / Consignee row */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-primary border-b border-primary">
                   {/* Customer Info */}
@@ -2131,11 +1409,11 @@ export default function OrderForm() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="CARRIER">
-                              <IoMailOutline className="text-[#EE1E21]" />
+                              <IoMailOutline className="text-brand" />
                               Parcel-Envelope
                             </SelectItem>
                             <SelectItem value="PARCEL">
-                              <IoCubeOutline className="text-[#EE1E21]" />
+                              <IoCubeOutline className="text-brand" />
                               Parcel-Box
                             </SelectItem>
                           </SelectContent>
@@ -2194,7 +1472,7 @@ export default function OrderForm() {
                       <FieldCell label="Order Categories">
                         {loadingOrderItemCategories && (
                           <div className="flex items-center gap-2 py-1 text-xs text-gray-600">
-                            <Spinner className="h-4 w-4 text-[#EE1E21]" />
+                            <Spinner className="h-4 w-4 text-brand" />
                             Loading categories…
                           </div>
                         )}
@@ -2218,7 +1496,7 @@ export default function OrderForm() {
                                 colorBorder: "#d1d5db",
                                 colorBgContainer: "#f9fafb",
                                 hoverBorderColor: "rgba(238, 30, 33, 0.5)",
-                                activeBorderColor: "#EE1E21",
+                                activeBorderColor: BRAND_COLORS.primary,
                                 activeOutlineColor: "rgba(238, 30, 33, 0.2)",
                               },
                             },
@@ -2649,12 +1927,12 @@ export default function OrderForm() {
                         </Button>
                         <Button
                           type="button"
-                          className="flex-1 min-h-[48px] flex flex-row justify-center items-center cursor-pointer bg-[#EE1E21] hover:bg-[#cc1a1c]"
+                          className="flex-1 min-h-[48px] flex flex-row justify-center items-center cursor-pointer bg-brand hover:bg-brand-hover"
                           disabled={priceLoading}
                           onClick={() => onEstimate(values, setFieldValue)}
                         >
                           {priceLoading ? (
-                            <Spinner className="h-6 w-6 text-center text-[#FADF4B] mr-2" />
+                            <Spinner className="h-6 w-6 text-center text-brand-accent mr-2" />
                           ) : null}
                           Verify order
                         </Button>
@@ -2675,11 +1953,11 @@ export default function OrderForm() {
                         )}
                         <Button
                           type="button"
-                          className="flex flex-1 flex-row justify-center items-center cursor-pointer hover:bg-[#cc1a1c]"
+                          className="flex flex-1 flex-row justify-center items-center cursor-pointer hover:bg-brand-hover"
                           onClick={() => onEstimate(values, setFieldValue)}
                         >
                           {priceLoading ? (
-                            <Spinner className="h-6 w-6 text-center text-[#FADF4B] mr-2" />
+                            <Spinner className="h-6 w-6 text-center text-brand-accent mr-2" />
                           ) : (
                             "Generate estimate"
                           )}
@@ -2695,11 +1973,11 @@ export default function OrderForm() {
                           onClick={() =>
                             handleSubmit(values, { resetForm: () => {} })
                           }
-                          className="flex flex-row justify-center items-center cursor-pointer hover:bg-[#cc1a1c]"
+                          className="flex flex-row justify-center items-center cursor-pointer hover:bg-brand-hover"
                         >
                           {loading ? (
                             <span className="flex items-center justify-center w-full">
-                              <Spinner className="h-6 w-6 text-[#FADF4B] mr-2" />
+                              <Spinner className="h-6 w-6 text-brand-accent mr-2" />
                               <span>Updating...</span>
                             </span>
                           ) : (
@@ -2806,7 +2084,7 @@ export default function OrderForm() {
                                     className={cn(
                                       "flex gap-3 p-3 rounded-lg border text-left transition-colors",
                                       selected
-                                        ? "border-[#EE1E21] bg-[#EE1E21]/5 ring-2 ring-[#EE1E21]"
+                                        ? "border-brand bg-brand/5 ring-2 ring-brand"
                                         : "border-primary bg-white hover:border-primary/40",
                                     )}
                                   >
@@ -2869,11 +2147,11 @@ export default function OrderForm() {
                                 (!values.selectedVehicleTypeId?.trim() ||
                                   !values.sessionId?.trim()))
                             }
-                            className="flex flex-row justify-center items-center cursor-pointer hover:bg-[#cc1a1c]"
+                            className="flex flex-row justify-center items-center cursor-pointer hover:bg-brand-hover"
                           >
                             {loading ? (
                               <span className="flex items-center justify-center w-full">
-                                <Spinner className="h-6 w-6 text-[#FADF4B] mr-2" />
+                                <Spinner className="h-6 w-6 text-brand-accent mr-2" />
                                 <span>Submitting...</span>
                               </span>
                             ) : (
@@ -2922,8 +2200,8 @@ export default function OrderForm() {
                                 )}
                               </p>
                             </div>
-                            <div className="rounded-md bg-[#EE1E21]/5 p-4 text-center sm:text-left">
-                              <p className="text-xs font-medium text-[#EE1E21] uppercase tracking-wide">
+                            <div className="rounded-md bg-brand/5 p-4 text-center sm:text-left">
+                              <p className="text-xs font-medium text-brand uppercase tracking-wide">
                                 New price
                               </p>
                               <p className="mt-1 text-lg font-semibold text-gray-900">
@@ -2986,7 +2264,7 @@ export default function OrderForm() {
                                     className={cn(
                                       "flex gap-3 p-3 rounded-lg border text-left transition-colors",
                                       selected
-                                        ? "border-[#EE1E21] bg-[#EE1E21]/5 ring-2 ring-[#EE1E21]"
+                                        ? "border-brand bg-brand/5 ring-2 ring-brand"
                                         : "border-primary bg-white hover:border-primary/40",
                                     )}
                                   >
@@ -3036,11 +2314,11 @@ export default function OrderForm() {
                           <Button
                             type="button"
                             disabled={confirmingDropoffUpdate}
-                            className="flex-1 min-h-[48px] flex flex-row justify-center items-center cursor-pointer bg-[#EE1E21] hover:bg-[#cc1a1c]"
+                            className="flex-1 min-h-[48px] flex flex-row justify-center items-center cursor-pointer bg-brand hover:bg-brand-hover"
                             onClick={() => handleDropoffConfirmUpdate(values)}
                           >
                             {confirmingDropoffUpdate ? (
-                              <Spinner className="h-6 w-6 text-[#FADF4B] mr-2" />
+                              <Spinner className="h-6 w-6 text-brand-accent mr-2" />
                             ) : null}
                             Confirm Update
                           </Button>
