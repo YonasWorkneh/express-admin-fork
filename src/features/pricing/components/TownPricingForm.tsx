@@ -28,36 +28,18 @@ import {
   normalizeCategoryPricingMode,
   type CategoryPricingMode,
 } from "@/config/orderItemCategoryPricingTypes";
+import { PricingRemarkDateFields } from "./PricingRemarkDateFields";
+import { remarkTypeFromApi, remarkTypeToApi } from "../lib/remarkType";
 import {
   hydrateTabRemarkDates,
-  PricingRemarkDateFields,
   remarkRequiresDateRange,
   ymdToApiEndOfDayIso,
   ymdToApiIso,
-} from "./PricingRemarkDateFields";
+} from "../lib/remarkDates";
 
 const TARIFF_DISPLAY_NAME = "Town Delivery Tariff";
 
 const LEGACY_SERVICE_TYPE_KEYS = ["STANDARD", "EXPRESS", "OVERNIGHT"] as const;
-
-/** UI select values → API `remarkType` (ALL_CAPS, multi-word SNAKE_CASE). */
-export function remarkTypeToApi(uiRemark: string): string {
-  const t = uiRemark.trim();
-  if (!t) return "STANDARD";
-  return t
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w.toUpperCase())
-    .join("_");
-}
-
-/** API `remarkType` → Title Case for UI selects. */
-export function remarkTypeFromApi(api: string | undefined): string {
-  if (!api?.trim()) return "Standard";
-  const parts = api.trim().toLowerCase().split(/_+/).filter(Boolean);
-  if (!parts.length) return "Standard";
-  return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
-}
 
 function hydrateTownTabNameFromTariff(
   tab: TownServiceTabValues,
@@ -211,7 +193,7 @@ function hydrateOneTownTab(
     const cid = item.categoryId as string | undefined;
     if (!cid || !tab.categories[cid]) continue;
     const cv = tab.categories[cid];
-    let type = normalizeTownCategoryMode(item.type as string | undefined);
+    const type = normalizeTownCategoryMode(item.type as string | undefined);
     cv.pricingType = type;
     const config = (item.config || {}) as Record<string, unknown>;
     if (typeof config.additionalCost === "number")
@@ -696,12 +678,10 @@ function buildPayloadForServiceType(
 
 export type TownPricingFormProps = {
   prefetchedTariff?: Record<string, unknown> | null;
-  enableTariffListProbe?: boolean;
 };
 
 export default function TownPricingForm({
   prefetchedTariff = null,
-  enableTariffListProbe = true,
 }: TownPricingFormProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -739,32 +719,6 @@ export default function TownPricingForm({
       setParsedPrice(null);
     }
   }, [prefetchedTariff, searchParams]);
-
-  useEffect(() => {
-    if (!enableTariffListProbe) return;
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await api.get<unknown>("/pricing/tariff", {
-          params: { page: 1, pageSize: 100 },
-        });
-        if (!cancelled) {
-          console.log(
-            "[TownPricingForm] GET /pricing/tariff response:",
-            res.data,
-          );
-        }
-      } catch (e) {
-        if (!cancelled) {
-          console.log("[TownPricingForm] GET /pricing/tariff error:", e);
-        }
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [enableTariffListProbe]);
 
   const isEditing = Boolean(parsedPrice && parsedPrice.id);
 
@@ -863,7 +817,7 @@ export default function TownPricingForm({
       {loading && (
         <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center rounded-lg">
           <div className="flex flex-col items-center gap-3">
-            <Spinner className="h-8 w-8 text-[#EE1E21]" />
+            <Spinner className="h-8 w-8 text-brand" />
             <p className="text-gray-600 font-medium">
               {isEditing ? "Updating pricing..." : "Saving pricing..."}
             </p>
@@ -873,7 +827,7 @@ export default function TownPricingForm({
 
       {(loadingST || loadingCat) && (
         <div className="flex items-center justify-center py-20 text-gray-600">
-          <Spinner className="h-8 w-8 text-[#EE1E21] mr-2" />
+          <Spinner className="h-8 w-8 text-brand mr-2" />
           Loading service types and categories…
         </div>
       )}
@@ -935,7 +889,7 @@ export default function TownPricingForm({
                         type="button"
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer border ${
                           active
-                            ? "bg-[#EE1E21] text-[#FADF4B] border-[#EE1E21] shadow-sm"
+                            ? "bg-brand text-brand-accent border-brand shadow-sm"
                             : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200 hover:border-gray-300"
                         }`}
                         onClick={() => setActiveTabId(st.id)}
@@ -946,11 +900,11 @@ export default function TownPricingForm({
                   })}
                 </div>
                 <div
-                  className="mt-3 mb-4 flex gap-2.5 rounded-lg border border-[#EE1E21]/20 bg-[#EE1E21]/5 px-3 py-2.5 text-sm text-gray-900"
+                  className="mt-3 mb-4 flex gap-2.5 rounded-lg border border-brand/20 bg-brand/5 px-3 py-2.5 text-sm text-gray-900"
                   role="status"
                 >
                   <Info
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#EE1E21]"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-brand"
                     aria-hidden
                   />
                   <p className="leading-snug">
@@ -1047,11 +1001,11 @@ export default function TownPricingForm({
                             Item categories
                           </h3>
                           <div
-                            className="mb-3 flex gap-2.5 rounded-lg border border-[#EE1E21]/20 bg-[#EE1E21]/5 px-3 py-2.5 text-sm text-gray-900"
+                            className="mb-3 flex gap-2.5 rounded-lg border border-brand/20 bg-brand/5 px-3 py-2.5 text-sm text-gray-900"
                             role="status"
                           >
                             <Info
-                              className="mt-0.5 h-5 w-5 shrink-0 text-[#EE1E21]"
+                              className="mt-0.5 h-5 w-5 shrink-0 text-brand"
                               aria-hidden
                             />
                             <p className="leading-snug">
@@ -1068,8 +1022,8 @@ export default function TownPricingForm({
                                   type="button"
                                   className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors cursor-pointer ${
                                     active
-                                      ? "bg-[#EE1E21] text-[#FADF4B] border-[#EE1E21] shadow-sm"
-                                      : "bg-white text-gray-700 border-gray-200 hover:border-[#EE1E21]/30 hover:bg-[#EE1E21]/5"
+                                      ? "bg-brand text-brand-accent border-brand shadow-sm"
+                                      : "bg-white text-gray-700 border-gray-200 hover:border-brand/30 hover:bg-brand/5"
                                   }`}
                                   onClick={() =>
                                     setActiveCategoryByService((prev) => ({

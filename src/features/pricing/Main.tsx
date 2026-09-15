@@ -24,6 +24,19 @@ import type { Pagination } from "@/types/types";
 import toast from "react-hot-toast";
 import TablePagination from "@/components/common/TablePagination";
 import ConfirmDialog from "@/components/common/DeleteModal";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+
+/** Row from GET /pricing/tariff */
+interface TariffListItem {
+  id: string;
+  name: string;
+  serviceType?: string;
+  shippingScope: string;
+  currency?: string;
+  isActive?: boolean;
+  remark?: string;
+  createdAt?: string;
+}
 
 interface PricingParameters {
   title: string;
@@ -97,7 +110,7 @@ const MiniChart = ({ color }: { color: string }) => {
 const pricingParameters: Record<string, PricingParameters> = {
   town: {
     title: "Town",
-    icon: <Package className="h-6 w-6 text-[#EE1E21]" />,
+    icon: <Package className="h-6 w-6 text-brand" />,
     description: "Local delivery within city limits",
   },
   regional: {
@@ -129,26 +142,29 @@ export default function PricingMain() {
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [pagination, setPagination] = useState<Pagination | null>(null);
-  const [fleetLogs,setFleetLogs] =useState<any>([])
+  const [fleetLogs,setFleetLogs] =useState<TariffListItem[] | undefined>([])
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedTariff, setSelectedTariff] = useState<any>(null);
+  const [selectedTariff, setSelectedTariff] = useState<TariffListItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const featchFleetLogs = async (page=1,limit=10) => {
     try {
       setLoading(true);
 
-      const staffs = await api.get<any>(`/pricing/tariff?page=${page}&pageSize=${limit}`);
+      const staffs = await api.get<{
+        data?: { tariffs?: TariffListItem[] };
+        pagination: Pagination;
+      }>(`/pricing/tariff?page=${page}&pageSize=${limit}`);
       setFleetLogs(staffs.data.data?.tariffs);
       setPagination(staffs.data.pagination);
       // toast.success(staffs.data.message)
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -192,9 +208,9 @@ export default function PricingMain() {
       
       // Refresh the list to get updated active status
       await featchFleetLogs(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Failed to activate pricing";
+        getApiErrorMessage(error) || "Failed to activate pricing";
       toast.error(message);
       console.error(error);
     } finally {
@@ -210,9 +226,9 @@ export default function PricingMain() {
       toast.success(res.data?.message || "Tariff deleted successfully");
       setIsDeleteDialogOpen(false);
       await featchFleetLogs(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Failed to delete tariff";
+        getApiErrorMessage(error) || "Failed to delete tariff";
       toast.error(message);
       console.error(error);
     } finally {
@@ -274,7 +290,7 @@ export default function PricingMain() {
                     <div
                       className={`p-3 rounded-full ${
                         metric.color === "blue"
-                          ? "bg-blue-100 text-[#EE1E21]"
+                          ? "bg-blue-100 text-brand"
                           : metric.color === "green"
                           ? "bg-green-100 text-green-600"
                           : metric.color === "purple"
@@ -299,7 +315,7 @@ export default function PricingMain() {
             return (
               <Card
                 key={zone}
-                className="border-2 border-dashed border-[#EE1E21] hover:border-[#cc1a1c] hover:shadow-lg transition-all cursor-pointer"
+                className="border-2 border-dashed border-brand hover:border-brand-hover hover:shadow-lg transition-all cursor-pointer"
                 onClick={() => handleNavigateToForm(zone)}
               >
                 <CardHeader className="text-center pb-4">
@@ -313,7 +329,7 @@ export default function PricingMain() {
                 </CardHeader>
                 <CardContent className="text-center">
                   <Button
-                    className="w-full bg-[#EE1E21] hover:bg-[#cc1a1c] cursor-pointer"
+                    className="w-full bg-brand hover:bg-brand-hover cursor-pointer"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleNavigateToForm(zone);
@@ -329,11 +345,11 @@ export default function PricingMain() {
 
         <div className="mb-8">
           <Card
-            className="border-2 border-dashed border-[#EE1E21] hover:border-[#cc1a1c] hover:shadow-lg transition-all cursor-pointer bg-white"
+            className="border-2 border-dashed border-brand hover:border-brand-hover hover:shadow-lg transition-all cursor-pointer bg-white"
             onClick={() => navigate("/pricing/driver-commission-config")}
           >
             <CardHeader className="flex flex-row items-center gap-4 sm:gap-6">
-              <div className="p-3 rounded-full bg-[#EE1E21]/10 text-[#EE1E21] shrink-0">
+              <div className="p-3 rounded-full bg-brand/10 text-brand shrink-0">
                 <Percent className="h-6 w-6" />
               </div>
               <div className="flex-1 text-left min-w-0">
@@ -346,7 +362,7 @@ export default function PricingMain() {
                 </p>
               </div>
               <Button
-                className="shrink-0 bg-[#EE1E21] hover:bg-[#cc1a1c] cursor-pointer"
+                className="shrink-0 bg-brand hover:bg-brand-hover cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
                   navigate("/pricing/driver-commission-config");
@@ -401,7 +417,7 @@ export default function PricingMain() {
                   <TableRow>
                     <TableCell colSpan={6}>
                       <div className="flex justify-center items-center py-8">
-                        <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                        <Spinner className="h-6 w-6 text-brand mr-2" />
                         <span className="text-gray-600 font-medium">
                           Loading Pricing data...
                         </span>
@@ -409,7 +425,7 @@ export default function PricingMain() {
                     </TableCell>
                   </TableRow>
                 )}
-                  {(fleetLogs ?? []).map((log: any) => (
+                  {(fleetLogs ?? []).map((log) => (
                     <TableRow
                       key={log.id}
                       className="cursor-pointer hover:bg-gray-50"
@@ -429,7 +445,7 @@ export default function PricingMain() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium text-[#EE1E21]">
+                          <span className="font-medium text-brand">
                             {log?.shippingScope}
                           </span>
                           
@@ -489,7 +505,7 @@ export default function PricingMain() {
                               size="sm"
                               onClick={(e) => handleActivate(log.id, log.shippingScope, e)}
                               disabled={activatingId === log.id}
-                              className="text-[#EE1E21] border-[#EE1E21]/30 hover:bg-[#EE1E21]/5"
+                              className="text-brand border-brand/30 hover:bg-brand/5"
                             >
                               {activatingId === log.id ? (
                                 <>
@@ -504,7 +520,7 @@ export default function PricingMain() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                            className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
                               const tid = String(log?.id ?? "").replace(/^#/, "");
@@ -646,7 +662,7 @@ export default function PricingMain() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                          className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                         >
                           <MdEdit className="h-4 w-4" />
                         </Button>

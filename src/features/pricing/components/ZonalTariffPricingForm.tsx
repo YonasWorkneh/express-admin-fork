@@ -29,19 +29,19 @@ import {
   normalizeCategoryPricingMode,
   type CategoryPricingMode,
 } from "@/config/orderItemCategoryPricingTypes";
-import { remarkTypeFromApi, remarkTypeToApi } from "./TownPricingForm";
+import { remarkTypeFromApi, remarkTypeToApi } from "../lib/remarkType";
+import { PricingRemarkDateFields } from "./PricingRemarkDateFields";
 import {
   hydrateTabRemarkDates,
-  PricingRemarkDateFields,
   remarkRequiresDateRange,
-  ymdToApiIso,
   ymdToApiEndOfDayIso,
-} from "./PricingRemarkDateFields";
+  ymdToApiIso,
+} from "../lib/remarkDates";
 
 /** Shipment direction relative to the capital (regional / zonal tariffs). */
 export type CapitalFlowDirection = "TO_CAPITAL" | "FROM_CAPITAL";
 
-export const CAPITAL_FLOW_OPTIONS: {
+const CAPITAL_FLOW_OPTIONS: {
   value: CapitalFlowDirection;
   label: string;
   hint: string;
@@ -806,7 +806,6 @@ type ZonalTariffPricingFormProps = {
   tariffDisplayName: string;
   headerTitle: { create: string; edit: string };
   prefetchedTariff?: Record<string, unknown> | null;
-  enableTariffListProbe?: boolean;
 };
 
 export default function ZonalTariffPricingForm({
@@ -814,7 +813,6 @@ export default function ZonalTariffPricingForm({
   tariffDisplayName,
   headerTitle,
   prefetchedTariff = null,
-  enableTariffListProbe = true,
 }: ZonalTariffPricingFormProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -854,35 +852,6 @@ export default function ZonalTariffPricingForm({
       setParsedPrice(null);
     }
   }, [prefetchedTariff, searchParams]);
-
-  useEffect(() => {
-    if (!enableTariffListProbe) return;
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await api.get<unknown>("/pricing/tariff", {
-          params: { page: 1, pageSize: 100 },
-        });
-        if (!cancelled) {
-          console.log(
-            `[ZonalTariffPricingForm][${shippingScope}] GET /pricing/tariff response:`,
-            res.data,
-          );
-        }
-      } catch (e) {
-        if (!cancelled) {
-          console.log(
-            `[ZonalTariffPricingForm][${shippingScope}] GET /pricing/tariff error:`,
-            e,
-          );
-        }
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [shippingScope, enableTariffListProbe]);
 
   const isEditing = Boolean(parsedPrice && parsedPrice.id);
 
@@ -1008,7 +977,7 @@ export default function ZonalTariffPricingForm({
       {loading && (
         <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center rounded-lg">
           <div className="flex flex-col items-center gap-3">
-            <Spinner className="h-8 w-8 text-[#EE1E21]" />
+            <Spinner className="h-8 w-8 text-brand" />
             <p className="text-gray-600 font-medium">
               {isEditing ? "Updating pricing..." : "Saving pricing..."}
             </p>
@@ -1018,7 +987,7 @@ export default function ZonalTariffPricingForm({
 
       {(loadingST || loadingCat) && (
         <div className="flex items-center justify-center py-20 text-gray-600">
-          <Spinner className="h-8 w-8 text-[#EE1E21] mr-2" />
+          <Spinner className="h-8 w-8 text-brand mr-2" />
           Loading service types and categories…
         </div>
       )}
@@ -1082,7 +1051,7 @@ export default function ZonalTariffPricingForm({
                         type="button"
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer border ${
                           active
-                            ? "bg-[#EE1E21] text-[#FADF4B] border-[#EE1E21] shadow-sm"
+                            ? "bg-brand text-brand-accent border-brand shadow-sm"
                             : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200 hover:border-gray-300"
                         }`}
                         onClick={() => setActiveTabId(st.id)}
@@ -1177,11 +1146,11 @@ export default function ZonalTariffPricingForm({
                             Item categories
                           </h3>
                           <div
-                            className="mb-3 flex gap-2.5 rounded-lg border border-[#EE1E21]/20 bg-[#EE1E21]/5 px-3 py-2.5 text-sm text-gray-900"
+                            className="mb-3 flex gap-2.5 rounded-lg border border-brand/20 bg-brand/5 px-3 py-2.5 text-sm text-gray-900"
                             role="status"
                           >
                             <Info
-                              className="mt-0.5 h-5 w-5 shrink-0 text-[#EE1E21]"
+                              className="mt-0.5 h-5 w-5 shrink-0 text-brand"
                               aria-hidden
                             />
                             <p className="leading-snug">
@@ -1200,8 +1169,8 @@ export default function ZonalTariffPricingForm({
                                   type="button"
                                   className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors cursor-pointer ${
                                     active
-                                      ? "bg-[#EE1E21] text-[#FADF4B] border-[#EE1E21] shadow-sm"
-                                      : "bg-white text-gray-700 border-gray-200 hover:border-[#EE1E21]/30 hover:bg-[#EE1E21]/5"
+                                      ? "bg-brand text-brand-accent border-brand shadow-sm"
+                                      : "bg-white text-gray-700 border-gray-200 hover:border-brand/30 hover:bg-brand/5"
                                   }`}
                                   onClick={() =>
                                     setActiveCategoryByService((prev) => ({
@@ -1235,8 +1204,8 @@ export default function ZonalTariffPricingForm({
                                   title={opt.hint}
                                   className={`px-3 py-2 rounded-lg text-sm font-medium border text-left max-w-xs transition-colors cursor-pointer ${
                                     on
-                                      ? "bg-[#EE1E21]/5 border-[#EE1E21] text-gray-950 ring-1 ring-[#EE1E21]/30"
-                                      : "bg-white text-gray-700 border-gray-200 hover:border-[#EE1E21]/20 hover:bg-[#EE1E21]/5"
+                                      ? "bg-brand/5 border-brand text-gray-950 ring-1 ring-brand/30"
+                                      : "bg-white text-gray-700 border-gray-200 hover:border-brand/20 hover:bg-brand/5"
                                   }`}
                                   onClick={() =>
                                     setActiveCapitalFlowByKey((prev) => ({

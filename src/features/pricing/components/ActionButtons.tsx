@@ -35,7 +35,7 @@ export default function ActionButtons({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Button
           type="submit"
-          className="cursor-pointer hover:bg-[#cc1a1c]"
+          className="cursor-pointer hover:bg-brand-hover"
           disabled={loading}
         >
           {loading ? (

@@ -374,7 +374,7 @@ export default function TariffDetailPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3 p-6 bg-white">
-        <Spinner className="h-10 w-10 text-[#EE1E21]" />
+        <Spinner className="h-10 w-10 text-brand" />
         <p className="text-gray-600">Loading tariff…</p>
       </div>
     );
@@ -447,7 +447,6 @@ export default function TariffDetailPage() {
             <TownPricingForm
               key={String(tariff.id ?? id)}
               prefetchedTariff={tariff}
-              enableTariffListProbe={false}
             />
           ) : scope === "REGIONAL" ? (
             <ZonalTariffPricingForm
@@ -459,7 +458,6 @@ export default function TariffDetailPage() {
                 edit: "Edit Regional Pricing Configuration",
               }}
               prefetchedTariff={tariff}
-              enableTariffListProbe={false}
             />
           ) : (
             <ZonalTariffPricingForm
@@ -471,7 +469,6 @@ export default function TariffDetailPage() {
                 edit: "Edit International Pricing Configuration",
               }}
               prefetchedTariff={tariff}
-              enableTariffListProbe={false}
             />
           )}
         </div>
@@ -485,13 +482,13 @@ export default function TariffDetailPage() {
         <div className="flex items-center gap-4 min-w-0">
           <Button
             type="button"
-            className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 shrink-0 cursor-pointer"
+            className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 shrink-0 cursor-pointer"
             onClick={() => navigate("/pricing")}
           >
-            <IoArrowBack className="text-[#FADF4B] text-xl" />
+            <IoArrowBack className="text-brand-accent text-xl" />
           </Button>
           <div className="flex items-center gap-3 min-w-0">
-            <IoPricetags className="text-[#EE1E21] text-2xl shrink-0" />
+            <IoPricetags className="text-brand text-2xl shrink-0" />
             <div className="min-w-0">
               <h1 className="text-2xl font-medium text-gray-800 truncate">
                 Tariff details
@@ -504,7 +501,7 @@ export default function TariffDetailPage() {
         </div>
         <Button
           type="button"
-          className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] cursor-pointer shrink-0"
+          className="bg-brand hover:bg-brand-hover text-brand-accent cursor-pointer shrink-0"
           onClick={() => setEditing(true)}
         >
           Edit
@@ -526,7 +523,7 @@ export default function TariffDetailPage() {
               </div>
               <div>
                 <Label className="text-gray-600">Type</Label>
-                <p className="font-medium text-[#EE1E21] mt-1">{scope}</p>
+                <p className="font-medium text-brand mt-1">{scope}</p>
                 {(tariff.shippingScope ?? tariff.scope) != null ? (
                   <p className="text-xs text-gray-500 mt-0.5">
                     API scope:{" "}
