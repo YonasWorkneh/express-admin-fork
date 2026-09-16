@@ -18,6 +18,7 @@ import type {
   AssignRoleToUserRequest,
 } from "@/types/types";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 interface AssignUserRoleModalProps {
   isOpen: boolean;
@@ -59,7 +60,7 @@ export default function AssignUserRoleModal({
       );
       setUsers(response.data.data);
       setFetching(false);
-    } catch (error: any) {
+    } catch (error) {
       setFetching(false);
       setUsersError(true);
       console.error("Failed to fetch users:", error);
@@ -96,9 +97,9 @@ export default function AssignUserRoleModal({
       onSuccess?.();
       onClose();
       clearUser();
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
     } finally {
@@ -150,7 +151,7 @@ export default function AssignUserRoleModal({
               <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                 {fetching ? (
                   <div className="flex justify-center items-center py-4">
-                    <Spinner className="h-5 w-5 text-[#EE1E21]" />
+                    <Spinner className="h-5 w-5 text-brand" />
                   </div>
                 ) : usersError ? (
                   <div className="px-4 py-3 text-sm text-red-500">
@@ -177,7 +178,7 @@ export default function AssignUserRoleModal({
           </div>
 
           {selectedUser && (
-            <div className="p-3 bg-[#EE1E21]/5 border border-[#EE1E21]/20 rounded-lg">
+            <div className="p-3 bg-brand/5 border border-brand/20 rounded-lg">
               <div className="text-sm font-medium text-gray-900">
                 Selected User: {selectedUser.name}
               </div>
@@ -193,11 +194,11 @@ export default function AssignUserRoleModal({
           <Button
             onClick={handleSubmit}
             disabled={loading || !selectedUser}
-            className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B]"
+            className="bg-brand hover:bg-brand-hover text-brand-accent"
           >
             {loading ? (
               <span className="flex items-center">
-                <Spinner className="h-4 w-4 text-[#FADF4B] mr-2" />
+                <Spinner className="h-4 w-4 text-brand-accent mr-2" />
                 Assigning...
               </span>
             ) : (

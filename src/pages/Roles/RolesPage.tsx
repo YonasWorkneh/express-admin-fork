@@ -30,6 +30,7 @@ import toast from "react-hot-toast";
 import { exportToExcel } from "@/utils/exportToExcel";
 import ConfirmDialog from "@/components/common/DeleteModal";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 function RolesPage() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -57,10 +58,10 @@ function RolesPage() {
       setRoles(response.data.data);
       setPagination(response.data.pagination);
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error);
@@ -90,9 +91,9 @@ function RolesPage() {
       setIsDialogOpen(false);
       setSelectedRole(null);
       fetchRoles(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
     } finally {
@@ -118,7 +119,7 @@ function RolesPage() {
       }));
       exportToExcel("roles", data);
       toast.success("Roles exported successfully");
-    } catch (error: any) {
+    } catch {
       toast.error("Failed to export roles");
     }
   };
@@ -143,7 +144,7 @@ function RolesPage() {
           </Button>
           <Button
             onClick={() => navigate("/roles/create")}
-            className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B]"
+            className="bg-brand hover:bg-brand-hover text-brand-accent"
           >
             <IoAdd className="h-5 w-5 mr-2" />
             Create Role
@@ -205,7 +206,7 @@ function RolesPage() {
                 <TableRow>
                   <TableCell colSpan={8}>
                     <div className="flex justify-center items-center py-8">
-                      <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                      <Spinner className="h-6 w-6 text-brand mr-2" />
                       <span className="text-gray-600 font-medium">
                         Loading roles...
                       </span>
@@ -232,7 +233,7 @@ function RolesPage() {
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       <Checkbox />
                     </TableCell>
-                    <TableCell className="font-medium text-[#EE1E21]">
+                    <TableCell className="font-medium text-brand">
                       {role.id}
                     </TableCell>
                     <TableCell className="font-medium text-gray-900">
@@ -256,7 +257,7 @@ function RolesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                          className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                           onClick={() => navigate(`/roles/edit/${role.id}`)}
                           title="Edit Role"
                         >

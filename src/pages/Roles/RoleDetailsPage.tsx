@@ -13,6 +13,7 @@ import type {
   RoleDetailResponse,
 } from "@/types/types";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 const RoleDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -34,10 +35,10 @@ const RoleDetailsPage = () => {
       );
       setRole(response.data.data);
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
     }
@@ -46,7 +47,7 @@ const RoleDetailsPage = () => {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <Spinner className="h-8 w-8 text-[#EE1E21]" />
+        <Spinner className="h-8 w-8 text-brand" />
       </div>
     );
   }
@@ -162,7 +163,7 @@ const RoleDetailsPage = () => {
                           <Badge
                             key={action}
                             variant="secondary"
-                            className="bg-[#EE1E21]/10 text-[#EE1E21]"
+                            className="bg-brand/10 text-brand"
                           >
                             {action}
                           </Badge>

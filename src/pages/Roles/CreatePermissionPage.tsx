@@ -13,6 +13,7 @@ import type {
 } from "@/types/types";
 import { Spinner } from "@/utils/spinner";
 import * as Yup from "yup";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 const PermissionSchema = Yup.object().shape({
   resource: Yup.string()
@@ -50,10 +51,10 @@ const CreatePermissionPage = () => {
         description: permission.description || "",
       });
       setFetching(false);
-    } catch (error: any) {
+    } catch (error) {
       setFetching(false);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
     }
@@ -70,9 +71,9 @@ const CreatePermissionPage = () => {
         toast.success("Permission created successfully");
       }
       navigate("/permissions");
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
     } finally {
@@ -83,7 +84,7 @@ const CreatePermissionPage = () => {
   if (fetching) {
     return (
       <div className="flex justify-center items-center h-64">
-        <Spinner className="h-8 w-8 text-[#EE1E21]" />
+        <Spinner className="h-8 w-8 text-brand" />
       </div>
     );
   }
@@ -172,11 +173,11 @@ const CreatePermissionPage = () => {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-auto bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] px-6 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                  className="w-auto bg-brand hover:bg-brand-hover text-brand-accent px-6 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                 >
                   {loading ? (
                     <span className="flex items-center">
-                      <Spinner className="h-4 w-4 text-[#FADF4B] mr-2" />
+                      <Spinner className="h-4 w-4 text-brand-accent mr-2" />
                       {isEditMode ? "Updating..." : "Creating..."}
                     </span>
                   ) : isEditMode ? (

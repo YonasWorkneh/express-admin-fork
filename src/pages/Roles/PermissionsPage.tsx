@@ -28,6 +28,7 @@ import toast from "react-hot-toast";
 import { exportToExcel } from "@/utils/exportToExcel";
 import ConfirmDialog from "@/components/common/DeleteModal";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 function PermissionsPage() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -53,10 +54,10 @@ function PermissionsPage() {
       setPermissions(response.data.data);
       setPagination(response.data.pagination);
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error);
@@ -86,9 +87,9 @@ function PermissionsPage() {
       setIsDialogOpen(false);
       setSelectedPermission(null);
       fetchPermissions(currentPage, pageSize);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
     } finally {
@@ -109,7 +110,7 @@ function PermissionsPage() {
       }));
       exportToExcel("permissions", data);
       toast.success("Permissions exported successfully");
-    } catch (error: any) {
+    } catch {
       toast.error("Failed to export permissions");
     }
   };
@@ -136,7 +137,7 @@ function PermissionsPage() {
           </Button>
           <Button
             onClick={() => navigate("/permissions/create")}
-            className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B]"
+            className="bg-brand hover:bg-brand-hover text-brand-accent"
           >
             <IoAdd className="h-5 w-5 mr-2" />
             Create Permission
@@ -195,7 +196,7 @@ function PermissionsPage() {
                 <TableRow>
                   <TableCell colSpan={6}>
                     <div className="flex justify-center items-center py-8">
-                      <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                      <Spinner className="h-6 w-6 text-brand mr-2" />
                       <span className="text-gray-600 font-medium">
                         Loading permissions...
                       </span>
@@ -221,7 +222,7 @@ function PermissionsPage() {
                     <TableCell>
                       <Checkbox />
                     </TableCell>
-                    <TableCell className="font-medium text-[#EE1E21]">
+                    <TableCell className="font-medium text-brand">
                       {permission.id}
                     </TableCell>
                     <TableCell className="font-medium text-gray-900">
@@ -238,7 +239,7 @@ function PermissionsPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                          className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                           onClick={() =>
                             navigate(`/permissions/edit/${permission.id}`)
                           }
