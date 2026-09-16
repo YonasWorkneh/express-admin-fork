@@ -1,69 +1,90 @@
-# React + TypeScript + Vite 
+# Express Service — Admin Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Web dashboard for running the courier operation: orders, dispatch and batches,
+fleet, staff, branches, customers and loyalty, pricing tariffs, roles, and
+reports. Staff sign in here. Customers and drivers use the mobile apps.
 
-Currently, two official plugins are available:
+Built with React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Redux
+Toolkit (auth and UI state) and Socket.IO (live notifications).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Getting started
 
-## Expanding the ESLint configuration
+Requirements: Node.js 22+ and npm.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+cp .env.example .env   # then set VITE_API_BASE_URL
+npm run dev            # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Environment variables
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Variable            | Required | Description                                              |
+| ------------------- | -------- | -------------------------------------------------------- |
+| `VITE_API_BASE_URL` | yes      | REST API base URL, no trailing slash                     |
+| `VITE_SOCKET_URL`   | no       | Socket.IO server URL. Defaults to `VITE_API_BASE_URL`    |
 
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Values are baked in at build time, so set them in the hosting provider
+(Vercel → Project → Settings → Environment Variables) as well.
+
+## Scripts
+
+| Command             | What it does                              |
+| ------------------- | ----------------------------------------- |
+| `npm run dev`       | Start the dev server                      |
+| `npm run build`     | Typecheck and build to `dist/`            |
+| `npm run preview`   | Serve the production build locally        |
+| `npm run typecheck` | TypeScript only                           |
+| `npm run lint`      | ESLint                                    |
+| `npm test`          | Unit tests (Vitest)                       |
+| `npm run test:watch`| Unit tests in watch mode                  |
+
+CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and build on every
+pull request.
+
+## Project layout
+
 ```
+src/
+  app/            App wiring: route table (lazy-loaded pages), query client
+  pages/          Route-level screens
+  features/<x>/   Feature code: components, hooks, lib (pure logic), schemas
+  components/     Shared components; components/ui is shadcn/ui
+  hooks/          Shared TanStack Query hooks
+  lib/
+    api/          Axios client (auth + token refresh) and API functions
+    socket/       Socket.IO connection, driven by the auth state
+    queryKeys.ts  All query keys
+  config/         Role → page permissions
+  types/          API types
+  store/          Redux store (auth, sidebar)
+```
+
+### Conventions
+
+- **Routes**: add pages to `src/app/routes.tsx` with the permission that
+  guards them. Pages are code-split automatically.
+- **Server data**: fetch with TanStack Query hooks, with keys from
+  `src/lib/queryKeys.ts`. Older screens still fetch in `useEffect`; move them
+  over when you work on them (ESLint's `exhaustive-deps` warnings mark them).
+- **Errors**: `toast.error(getApiErrorMessage(error) || "…")` from
+  `src/utils/apiErrorMessage.ts`; don't type catch variables as `any`.
+- **Session**: only `src/features/auth/session.ts` touches `localStorage`;
+  components read auth from the Redux store (`useAuthState`).
+- **Colours**: use the theme tokens (`bg-brand`, `hover:bg-brand-hover`,
+  `text-brand-accent`) instead of hex values.
+- **Pure logic** (payload builders, pricing, formatting) goes in a feature's
+  `lib/` folder with a `*.test.ts` next to it.
+
+## Access control
+
+Which pages a role can open is defined in `src/config/rolePermissions.ts`
+by role name. This only shapes the UI; the API must enforce permissions on
+every endpoint.
+
+## Deployment
+
+Deployed on Vercel as a static SPA. `vercel.json` rewrites all paths to
+`index.html`, sets security headers and long-term caching for hashed assets.
+The Content-Security-Policy is report-only for now: check the browser console
+for violations, then switch the header to `Content-Security-Policy`.
