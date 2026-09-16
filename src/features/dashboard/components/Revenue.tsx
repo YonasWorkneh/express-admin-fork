@@ -10,6 +10,7 @@ import {
 import { useEffect, useState } from "react";
 import { Skeleton } from "antd";
 import api from "@/lib/api/api";
+import { BRAND_COLORS } from "@/constants/brand";
 
 // =============================
 // TYPES
@@ -39,7 +40,7 @@ interface SalesData {
 
 interface CustomTooltipProps {
   active?: boolean;
-  payload?: any;
+  payload?: Array<{ value?: number | string }>;
   label?: string;
 }
 
@@ -51,10 +52,10 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
     return (
       <div className="p-4 bg-slate-900/90 border border-slate-700 flex flex-col gap-2 rounded-lg shadow-xl">
         <p className="text-white font-semibold">{label}</p>
-        <p className="text-sm text-[#EE1E21]">
+        <p className="text-sm text-brand">
           Revenue: <span className="ml-2">${payload[0].value}</span>
         </p>
-        <p className="text-sm text-[#FADF4B]">
+        <p className="text-sm text-brand-accent">
           Profit: <span className="ml-2">${payload[1].value}</span>
         </p>
       </div>
@@ -143,7 +144,7 @@ const Revenue = () => {
               onClick={() => setView(option as typeof view)}
               className={`px-3 py-1 rounded-md text-sm font-medium transition ${
                 view === option
-                  ? "bg-[#EE1E21] text-[#FADF4B]"
+                  ? "bg-brand text-brand-accent"
                   : "bg-slate-200 text-slate-700 hover:bg-slate-300"
               }`}
             >
@@ -161,8 +162,8 @@ const Revenue = () => {
           <AreaChart data={data} margin={{ right: 20, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#EE1E21" stopOpacity={0.4} />
-                <stop offset="95%" stopColor="#EE1E21" stopOpacity={0} />
+                <stop offset="5%" stopColor={BRAND_COLORS.primary} stopOpacity={0.4} />
+                <stop offset="95%" stopColor={BRAND_COLORS.primary} stopOpacity={0} />
               </linearGradient>
 
               <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
@@ -184,7 +185,7 @@ const Revenue = () => {
             <Area
               type="monotone"
               dataKey="revenue"
-              stroke="#EE1E21"
+              stroke={BRAND_COLORS.primary}
               fillOpacity={1}
               fill="url(#colorRevenue)"
               strokeWidth={2}

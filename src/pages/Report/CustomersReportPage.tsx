@@ -162,7 +162,6 @@ export default function CustomersReportPage() {
   }, [groups]);
 
   useEffect(() => {
-    console.log("Dashboard Customers Report — normalized data:", data);
   }, [data]);
 
   const handleApplyFilters = () => {
@@ -478,7 +477,7 @@ export default function CustomersReportPage() {
                       size="sm"
                       onClick={handleApplyFilters}
                       disabled={isLoading || customRangeInvalid}
-                      className="flex-1 bg-[#EE1E21] cursor-pointer hover:bg-[#cc1a1c] text-[#FADF4B]"
+                      className="flex-1 bg-brand cursor-pointer hover:bg-brand-hover text-brand-accent"
                     >
                       Apply now
                     </Button>
@@ -490,7 +489,7 @@ export default function CustomersReportPage() {
             <Button
               onClick={handleApplyFilters}
               disabled={isLoading || customRangeInvalid}
-              className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] flex items-center gap-2"
+              className="bg-brand hover:bg-brand-hover text-brand-accent flex items-center gap-2"
             >
               <RefreshCw
                 className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
@@ -543,7 +542,7 @@ export default function CustomersReportPage() {
                         endDate: undefined,
                       }))
                     }
-                    className="inline-flex items-center gap-1 rounded-full border border-[#EE1E21]/20 bg-[#EE1E21]/5 px-3 py-1 text-xs text-[#EE1E21] shadow-sm hover:bg-[#EE1E21]/10"
+                    className="inline-flex items-center gap-1 rounded-full border border-brand/20 bg-brand/5 px-3 py-1 text-xs text-brand shadow-sm hover:bg-brand/10"
                   >
                     <span>
                       Date: {filters.startDate} → {filters.endDate}
@@ -675,7 +674,7 @@ export default function CustomersReportPage() {
 
       {isLoading && (
         <div className="flex items-center justify-center py-12">
-          <RefreshCw className="h-8 w-8 animate-spin text-[#EE1E21]" />
+          <RefreshCw className="h-8 w-8 animate-spin text-brand" />
           <span className="ml-3 text-gray-600">Loading customers report…</span>
         </div>
       )}
@@ -698,7 +697,7 @@ export default function CustomersReportPage() {
                 <CardTitle className="text-sm font-medium text-gray-600">
                   Customers (rows)
                 </CardTitle>
-                <UserCircle className="h-5 w-5 text-[#EE1E21]" />
+                <UserCircle className="h-5 w-5 text-brand" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-gray-900">

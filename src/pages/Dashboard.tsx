@@ -12,7 +12,7 @@ const Dashboard = () => {
   return (
     <div className="font-text">
       <div className="rounded-lg overflow-hidden border border-gray-200 shadow-sm bg-white mb-6">
-        <div className="bg-gradient-to-r from-[#FADF4B] to-[#f2c94c] px-6 py-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-brand-accent to-[#f2c94c] px-6 py-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img src={COMPANY_LOGO_SRC} alt={COMPANY_NAME} className="h-12 w-auto" />
             <div>
@@ -30,7 +30,7 @@ const Dashboard = () => {
             </p>
           )}
         </div>
-        <div className="h-1 bg-[#EE1E21]" />
+        <div className="h-1 bg-brand" />
       </div>
 
       <Shipment />

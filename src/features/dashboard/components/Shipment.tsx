@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { getUserFacingApiError } from "@/utils/apiErrorMessage";
 import {  FaCheckCircle, FaClock, FaTimesCircle, FaUserTie, FaTruckMonster, FaBuilding, FaClipboardList } from "react-icons/fa";
+import type { ReactNode } from "react";
 
 const Shipment = () => {
   interface DashboardSummary {
@@ -26,9 +27,19 @@ const Shipment = () => {
     meta: { generatedAt: string };
   }
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
-  const [stats, setStats] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  console.log(loading)
+  const [stats, setStats] = useState<
+    {
+      title: string;
+      value: string;
+      change: string;
+      changeColor: string;
+      changeBg: string;
+      extra: string;
+      icon: ReactNode;
+    }[]
+  >([]);
+  const [, setLoading] = useState<boolean>(false);
+
 
   const fetchDashboard = async () => {
     try {
@@ -197,7 +208,7 @@ const Shipment = () => {
           <div>
             <h3 className="text-base mb-2">Shipment Performance Summary</h3>
           </div>
-          <button className="mt-4 md:mt-0 px-6 py-2 bg-[#EE1E21] text-sm cursor-pointer text-[#FADF4B] rounded-full">
+          <button className="mt-4 md:mt-0 px-6 py-2 bg-brand text-sm cursor-pointer text-brand-accent rounded-full">
             View Full Report
           </button>
         </div>

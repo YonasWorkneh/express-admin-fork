@@ -95,7 +95,6 @@ const Agent = () => {
 
   useEffect(() => {
     fetchAgents(currentPage, pageSize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pageSize]);
 
   const handlePageChange = (page: number, size?: number) => {
