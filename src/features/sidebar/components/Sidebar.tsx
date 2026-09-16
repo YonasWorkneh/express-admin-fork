@@ -263,7 +263,7 @@ export default function Sidebar() {
                 {/* Parent */}
                 <div
                   className={`flex items-center justify-between cursor-pointer rounded-lg transition-all group ${
-                    isActive ? "bg-[#EE1E21]" : "hover:bg-[#EE1E21]"
+                    isActive ? "bg-brand" : "hover:bg-brand"
                   } ${isCollapsed ? "justify-center py-2 sm:py-4" : ""}`}
                   onClick={() => (subItems ? toggleParent(name) : null)}
                 >
@@ -277,8 +277,8 @@ export default function Sidebar() {
                     <span
                       className={`text-lg sm:text-2xl ${
                         isActive
-                          ? "text-[#FADF4B]"
-                          : "text-black group-hover:text-[#FADF4B]"
+                          ? "text-brand-accent"
+                          : "text-black group-hover:text-brand-accent"
                       }`}
                     >
                       {icon}
@@ -287,8 +287,8 @@ export default function Sidebar() {
                       <span
                         className={`${
                           isActive
-                            ? "text-[#FADF4B]"
-                            : "text-black group-hover:text-[#FADF4B]"
+                            ? "text-brand-accent"
+                            : "text-black group-hover:text-brand-accent"
                         } text-xs sm:text-sm`}
                       >
                         {name}
@@ -297,7 +297,7 @@ export default function Sidebar() {
                   </NavLink>
                   {!isCollapsed && subItems && (
                     <FaChevronDown
-                      className={`text-xs transition-transform group-hover:text-[#FADF4B] mr-1 sm:mr-2 ${
+                      className={`text-xs transition-transform group-hover:text-brand-accent mr-1 sm:mr-2 ${
                         isExpanded ? "rotate-180" : ""
                       }`}
                     />
@@ -350,8 +350,8 @@ export default function Sidebar() {
                             <div
                               className={`flex items-center justify-between rounded-lg cursor-pointer ${
                                 isSubActive
-                                  ? "bg-[#EE1E21]"
-                                  : "hover:bg-[#EE1E21]"
+                                  ? "bg-brand"
+                                  : "hover:bg-brand"
                               }`}
                               onClick={() =>
                                 hasSubsub && toggleSub(name, sub.name)
@@ -365,8 +365,8 @@ export default function Sidebar() {
                                 <span
                                   className={
                                     isSubActive
-                                      ? "text-[#FADF4B]"
-                                      : "text-black group-hover:text-[#FADF4B]"
+                                      ? "text-brand-accent"
+                                      : "text-black group-hover:text-brand-accent"
                                   }
                                 >
                                   {sub.icon}
@@ -374,8 +374,8 @@ export default function Sidebar() {
                                 <span
                                   className={
                                     isSubActive
-                                      ? "text-[#FADF4B]"
-                                      : "text-black group-hover:text-[#FADF4B]"
+                                      ? "text-brand-accent"
+                                      : "text-black group-hover:text-brand-accent"
                                   }
                                 >
                                   {sub.name}
@@ -383,7 +383,7 @@ export default function Sidebar() {
                               </NavLink>
                               {hasSubsub && (
                                 <FaChevronDown
-                                  className={`text-xs transition-transform group-hover:text-[#FADF4B] mr-1 sm:mr-2 ${
+                                  className={`text-xs transition-transform group-hover:text-brand-accent mr-1 sm:mr-2 ${
                                     isSubExpanded ? "rotate-180" : ""
                                   }`}
                                 />
@@ -414,8 +414,8 @@ export default function Sidebar() {
                                         key={`${ss.path}-${ss.name}-${index}`}
                                         className={`w-full shrink-0 rounded-lg cursor-pointer ${
                                           isSSActive
-                                            ? "bg-[#EE1E21]"
-                                            : "hover:bg-[#EE1E21]"
+                                            ? "bg-brand"
+                                            : "hover:bg-brand"
                                         } ${isLast ? "mb-0.5" : ""}`}
                                       >
                                         <NavLink
@@ -425,8 +425,8 @@ export default function Sidebar() {
                                           <span
                                             className={`text-xs sm:text-sm ${
                                               isSSActive
-                                                ? "text-[#FADF4B]"
-                                                : "text-black group-hover:text-[#FADF4B]"
+                                                ? "text-brand-accent"
+                                                : "text-black group-hover:text-brand-accent"
                                             }`}
                                           >
                                             {ss.name}

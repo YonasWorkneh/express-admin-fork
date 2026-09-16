@@ -74,7 +74,7 @@ function Calendar({
         ),
         range_end: cn("day-range-end", defaultClassNames.range_end),
         selected: cn(
-          "bg-[#EE1E21] text-[#FADF4B] hover:bg-[#EE1E21] hover:text-[#FADF4B] focus:bg-[#EE1E21] focus:text-[#FADF4B]",
+          "bg-brand text-brand-accent hover:bg-brand hover:text-brand-accent focus:bg-brand focus:text-brand-accent",
           defaultClassNames.selected,
         ),
         today: cn("bg-gray-100 text-gray-900", defaultClassNames.today),

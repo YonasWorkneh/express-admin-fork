@@ -8,6 +8,7 @@ import {
   IoCheckmarkCircle,
   IoWarning,
 } from "react-icons/io5";
+import type { ReactNode } from "react";
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -19,7 +20,7 @@ interface ConfirmationModalProps {
   cancelText?: string;
   variant?: "danger" | "warning" | "info";
   isLoading?: boolean;
-  children:any
+  children: ReactNode;
 }
 
 export default function ConfirmationModal({
@@ -54,10 +55,10 @@ export default function ConfirmationModal({
         };
       case "info":
         return {
-          icon: <IoCheckmarkCircle className="h-6 w-6 text-[#EE1E21]" />,
-          iconBg: "bg-[#EE1E21]/10",
-          confirmBg: "bg-[#EE1E21] hover:bg-[#cc1a1c]",
-          confirmText: "text-[#FADF4B]",
+          icon: <IoCheckmarkCircle className="h-6 w-6 text-brand" />,
+          iconBg: "bg-brand/10",
+          confirmBg: "bg-brand hover:bg-brand-hover",
+          confirmText: "text-brand-accent",
         };
       default:
         return {
@@ -129,7 +130,7 @@ export default function ConfirmationModal({
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <div className={`animate-spin rounded-full h-4 w-4 border-b-2 ${variant === "info" ? "border-[#FADF4B]" : "border-white"}`}></div>
+                  <div className={`animate-spin rounded-full h-4 w-4 border-b-2 ${variant === "info" ? "border-brand-accent" : "border-white"}`}></div>
                   <span>Processing...</span>
                 </span>
               ) : (
