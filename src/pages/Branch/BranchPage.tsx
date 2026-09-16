@@ -42,6 +42,8 @@ import { Spinner } from "@/utils/spinner";
 import ConfirmDialog from "@/components/common/DeleteModal";
 import { Skeleton } from "antd";
 import { exportToExcel } from "@/utils/exportToExcel";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import type { ApiResponse } from "@/types/types";
 
 
 interface Metric {
@@ -95,11 +97,11 @@ interface BranchDashboardStats {
       setPagination(branch.data?.pagination)
       // toast.success(staffs.data.message);
       setLoadingBrand(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingBrand(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -113,11 +115,11 @@ interface BranchDashboardStats {
   const fetchStats = async () => {
     try {
       setLoading(true);
-      const res = await api.get<any>("/report/dashboard/branch-summary");
+      const res = await api.get<ApiResponse<BranchDashboardStats>>("/report/dashboard/branch-summary");
       setStats(res.data?.data);
-    } catch (error: any) {
+    } catch (error) {
       const message =
-        error?.response?.data?.message || "Something went wrong. Please try again.";
+        getApiErrorMessage(error) || "Something went wrong. Please try again.";
       toast.error(message);
     } finally {
       setLoading(false);
@@ -184,8 +186,8 @@ interface BranchDashboardStats {
       setIsDialogOpen(false)
       setDeleteLoading(false)
   
-    } catch (error:any) {
-      toast.error(error?.response.data.message||"Something went wrong!")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error)||"Something went wrong!")
       setDeleteLoading(false)
       
     }
@@ -228,7 +230,7 @@ interface BranchDashboardStats {
               <span className="hidden sm:inline">Export</span>
             </Button>
             <Button
-              className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] cursor-pointer text-xs sm:text-sm px-2 sm:px-4"
+              className="bg-brand hover:bg-brand-hover text-brand-accent cursor-pointer text-xs sm:text-sm px-2 sm:px-4"
               onClick={() => navigate("/branch/create")}
             >
               <IoAdd className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
@@ -329,7 +331,7 @@ interface BranchDashboardStats {
             <TableHeader>
               <TableRow className="border-gray-200">
                 <TableHead className="w-12">
-                  <Checkbox className="data-[state=checked]:bg-[#EE1E21] data-[state=checked]:border-[#EE1E21] data-[state=checked]:text-[#FADF4B] focus-visible:ring-[#EE1E21]/40" />
+                  <Checkbox className="data-[state=checked]:bg-brand data-[state=checked]:border-brand data-[state=checked]:text-brand-accent focus-visible:ring-brand/40" />
                 </TableHead>
                 <TableHead className="text-gray-600 font-medium">
                   Branch ID
@@ -374,7 +376,7 @@ interface BranchDashboardStats {
                 {loadingBrand && (
                   <TableCell colSpan={11}>
                     <div className="flex justify-center items-center py-8">
-                      <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                      <Spinner className="h-6 w-6 text-brand mr-2" />
                       <span className="text-gray-600 font-medium">
                         Loading Beanch data...
                       </span>
@@ -389,15 +391,15 @@ interface BranchDashboardStats {
                   onClick={() => navigate(`/branch/${branch.id}`)}
                 >
                   <TableCell onClick={(e) => e.stopPropagation()}>
-                    <Checkbox className="data-[state=checked]:bg-[#EE1E21] data-[state=checked]:border-[#EE1E21] data-[state=checked]:text-[#FADF4B] focus-visible:ring-[#EE1E21]/40" />
+                    <Checkbox className="data-[state=checked]:bg-brand data-[state=checked]:border-brand data-[state=checked]:text-brand-accent focus-visible:ring-brand/40" />
                   </TableCell>
-                  <TableCell className="font-medium text-[#EE1E21]">
+                  <TableCell className="font-medium text-brand">
                     {branch?.customId}
                   </TableCell>
                   <TableCell className="font-medium text-gray-900">
                     <Button
                       variant="ghost"
-                      className="p-0 text-[#EE1E21] hover:text-[#cc1a1c] cursor-pointer"
+                      className="p-0 text-brand hover:text-brand-hover cursor-pointer"
                     >
                       {branch.name}
                     </Button>
@@ -437,7 +439,7 @@ interface BranchDashboardStats {
                   <TableCell>
                     <Badge
                       variant="secondary"
-                      className="bg-[#EE1E21]/10 text-[#EE1E21]"
+                      className="bg-brand/10 text-brand"
                     >
                       {/* {branch.activeOrders} */}
                    {Number(branch?.activeOrders).toFixed()}
@@ -456,9 +458,9 @@ interface BranchDashboardStats {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <div className="w-20 bg-[#EE1E21]/10 rounded-full h-2">
+                      <div className="w-20 bg-brand/10 rounded-full h-2">
                         <div
-                          className="bg-[#EE1E21] h-2 rounded-full"
+                          className="bg-brand h-2 rounded-full"
                           // style={{ width: `${branch.efficiency}%` }}  Will Change
                              style={{width:`${branch?.efficiency}%`}} 
                         ></div>
@@ -483,7 +485,7 @@ interface BranchDashboardStats {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                        className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/branch/edit/${branch.id}`);
@@ -494,7 +496,7 @@ interface BranchDashboardStats {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c]"
+                        className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover"
                       >
                         <IoLockOpen className="h-6 w-6 font-bold" />
                       </Button>

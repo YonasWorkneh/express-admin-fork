@@ -41,6 +41,8 @@ import toast from "react-hot-toast";
 import { exportToExcel } from "@/utils/exportToExcel";
 import ConfirmDialog from "@/components/common/DeleteModal";
 import { Skeleton } from "antd";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import type { ApiResponse } from "@/types/types";
 
 
 
@@ -78,7 +80,7 @@ function StaffPage() {
 
   const navigate = useNavigate();
 
-  const [staffs, setStaffs] = useState<any[]>([]);
+  const [staffs, setStaffs] = useState<Staff[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [summary, setSummary] = useState<StaffStats | null>(null);
@@ -111,11 +113,11 @@ function StaffPage() {
       setPagination(staffs.data.pagination);
       // toast.success(staffs.data.message)
       setLoading(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -130,17 +132,17 @@ function StaffPage() {
     try {
       setLoadingSummary(true);
 
-      const staffs = await api.get<any>(
+      const staffs = await api.get<ApiResponse<StaffStats>>(
         "/report/dashboard/staff-summary"
       );
       setSummary(staffs.data?.data);
       // toast.success(staffs.data.message);
       setLoadingSummary(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingSummary(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -213,8 +215,8 @@ function StaffPage() {
     setIsDialogOpen(false)
     setDeleteLoading(false)
 
-  } catch (error:any) {
-    toast.error(error?.response.data.message||"Something went wrong!")
+  } catch (error) {
+    toast.error(getApiErrorMessage(error)||"Something went wrong!")
     setDeleteLoading(false)
     
   }
@@ -241,7 +243,7 @@ function StaffPage() {
               Export
             </Button>
             <Button
-              className="bg-[#EE1E21] hover:bg-[#cc1a1c] text-[#FADF4B] cursor-pointer"
+              className="bg-brand hover:bg-brand-hover text-brand-accent cursor-pointer"
               onClick={() => navigate("/staff/create")}
             >
               <IoAdd className="h-4 w-4 mr-2" />
@@ -369,7 +371,7 @@ function StaffPage() {
                 {loading && (
                   <TableCell colSpan={11}>
                     <div className="flex justify-center items-center py-8">
-                      <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                      <Spinner className="h-6 w-6 text-brand mr-2" />
                       <span className="text-gray-600 font-medium">
                         Loading staff data...
                       </span>
@@ -389,15 +391,15 @@ function StaffPage() {
                   <TableCell className="font-medium text-gray-900">
                     <Button
                       variant="ghost"
-                      className="p-0 text-[#EE1E21] hover:text-[#cc1a1c] cursor-pointer"
+                      className="p-0 text-brand hover:text-brand-hover cursor-pointer"
                     >
                       {member?.customId}
                     </Button>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-[#EE1E21]/10 rounded-full flex items-center justify-center">
-                        <IoPerson className="h-4 w-4 text-[#EE1E21]" />
+                      <div className="w-8 h-8 bg-brand/10 rounded-full flex items-center justify-center">
+                        <IoPerson className="h-4 w-4 text-brand" />
                       </div>
                       <span className="font-medium text-gray-900">
                         {member.name}
@@ -457,7 +459,7 @@ function StaffPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c] cursor-pointer"
+                        className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover cursor-pointer"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/staff/edit/${member.id}`);
@@ -468,7 +470,7 @@ function StaffPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="p-2 text-[#EE1E21] bg-[#EE1E21]/5 hover:bg-[#EE1E21]/10 hover:text-[#cc1a1c]"
+                        className="p-2 text-brand bg-brand/5 hover:bg-brand/10 hover:text-brand-hover"
                       >
                         <IoLockOpen className="h-6 w-6 font-bold" />
                       </Button>

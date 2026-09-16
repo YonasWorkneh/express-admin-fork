@@ -14,6 +14,7 @@ import { BsBuildingFillAdd } from "react-icons/bs";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "@/lib/api/api";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 const ETHIO_COUNTRY_CODE = "+251";
 
@@ -60,15 +61,15 @@ const CreateBranchPage = () => {
       <div className="max-w-4xl p-6 bg-white">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#EE1E21] mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
             <p className="text-gray-500">Loading branch data...</p>
           </div>
         </div>
       </div>
     );
   }
-  const handleSubmit = async (value: any) => {
-    console.log(initialValues, value);
+  const handleSubmit = async (value: typeof initialValues) => {
+
     try {
       setLoading(true);
       const data = {
@@ -84,8 +85,8 @@ const CreateBranchPage = () => {
       const res = await api.post("/branch", data);
       toast.success(res.data?.message);
       navigate("/branch");
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Somethign went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Somethign went wrong!");
     } finally {
       setLoading(false);
     }
@@ -106,15 +107,15 @@ const CreateBranchPage = () => {
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">
                 <div className="flex gap-4 items-center">
-                  <BsBuildingFillAdd className="text-3xl text-[#EE1E21]" />
+                  <BsBuildingFillAdd className="text-3xl text-brand" />
                   <h1 className="text-3xl font-medium text-gray-700">
                     {isEditMode ? "Edit Branch" : "Create New Branch"}
                   </h1>
@@ -178,7 +179,7 @@ const CreateBranchPage = () => {
                     onCheckedChange={(checked) =>
                       setFieldValue("locatedInCapital", checked === true)
                     }
-                    className="mt-0.5 data-[state=checked]:bg-[#EE1E21] data-[state=checked]:border-[#EE1E21] data-[state=checked]:text-[#FADF4B] focus-visible:ring-[#EE1E21]/40"
+                    className="mt-0.5 data-[state=checked]:bg-brand data-[state=checked]:border-brand data-[state=checked]:text-brand-accent focus-visible:ring-brand/40"
                   />
                   <Label
                     htmlFor="create-branch-page-located-in-capital"
@@ -292,7 +293,7 @@ const CreateBranchPage = () => {
                 <Button
                   type="submit"
                   disabled={status === "submitting"}
-                  className={`flex-1 cursor-pointer hover:bg-[#cc1a1c] ${
+                  className={`flex-1 cursor-pointer hover:bg-brand-hover ${
                     status === "submitting"
                       ? "disabled:opacity-70 disabled:cursor-not-allowed"
                       : ""

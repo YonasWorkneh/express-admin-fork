@@ -18,17 +18,9 @@ import type {
   RoleWithPermissionsListResponse,
 } from "@/types/types";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 // Demo data - replace with actual API calls
-const demoManagers = [
-  { id: "M001", name: "John Smith", email: "john.smith@company.com" },
-  { id: "M002", name: "Sarah Johnson", email: "sarah.j@company.com" },
-  { id: "M003", name: "Mike Williams", email: "mike.w@company.com" },
-  { id: "M004", name: "Emily Davis", email: "emily.d@company.com" },
-  { id: "M005", name: "Robert Brown", email: "robert.b@company.com" },
-];
-
-
 const AssignManager = () => {
   const [status] = useState<"idle" | "submitting" | "success" | "error">(
     "idle"
@@ -37,7 +29,6 @@ const AssignManager = () => {
   const navigate = useNavigate();
 
   // Dropdown states
-  const [managers] = useState(demoManagers);
   const [managerSearch, setManagerSearch] = useState("");
   const [branchSearch, setBranchSearch] = useState("");
   const [showManagerDropdown, setShowManagerDropdown] = useState(false);
@@ -46,7 +37,7 @@ const AssignManager = () => {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [staffs, setStaffs] = useState<Staff[]>([]);
-  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [, setPagination] = useState<Pagination | null>(null);
   // const [searchText, setSearchText] = useState("");
 
   const [loadingBrand, setLoadingBrand] = useState(false);
@@ -63,7 +54,6 @@ const AssignManager = () => {
 
   // Filter branches based on search
 
-  console.log(pagination,managers)
   const featchStaffs = async () => {
     try {
       setLoadingStaff(true);
@@ -73,7 +63,6 @@ const AssignManager = () => {
       );
       const managerRoleId = roles.data.data.find((role) => role.name=="HR_MANAGER");
 
-      console.log(" ::::::::::",managerRoleId)
 
       const staffs = await api.get<StaffListResponse>(
         `/staff?search=all:${managerSearch}&page=${1}&pageSize=${20}&filter=roleId:${managerRoleId?.id}`
@@ -82,11 +71,11 @@ const AssignManager = () => {
       setPagination(staffs.data.pagination);
       // toast.success(staffs.data.message);
       setLoadingStaff(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingStaff(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -104,11 +93,11 @@ const AssignManager = () => {
       const branch = await api.get<BranchListResponse>(`/branch?search=all:${branchSearch}`);
       setBranches(branch.data.data);
       setLoadingBrand(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingBrand(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -119,8 +108,8 @@ const AssignManager = () => {
     featchBranch();
   }, [branchSearch]);
 
-  const handleSubmit = async (value: any) => {
-    console.log(initialValues, value);
+  const handleSubmit = async (value: typeof initialValues) => {
+
     try {
       setLoading(true);
       const data = { managerId: value?.managerID, branchId: value?.branchID };
@@ -128,8 +117,8 @@ const AssignManager = () => {
       const res = await api.post("/branch/assign-manager", data);
       toast.success(res.data?.message);
       navigate("/branch");
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Somethign went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Somethign went wrong!");
     } finally {
       setLoading(false);
     }
@@ -180,7 +169,7 @@ const AssignManager = () => {
       <div className="max-w-4xl p-6 bg-white">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#EE1E21] mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
             <p className="text-gray-500">Loading ...</p>
           </div>
         </div>
@@ -202,15 +191,15 @@ const AssignManager = () => {
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">
                 <div className="flex gap-4 items-center">
-                  <IoPersonAdd className="text-2xl text-[#EE1E21]" />
+                  <IoPersonAdd className="text-2xl text-brand" />
                   <h1 className="text-3xl font-medium text-gray-700">
                     Assign Manager to Branch
                   </h1>
@@ -243,7 +232,7 @@ const AssignManager = () => {
                       placeholder="Search managers "
                       value={managerSearch}
                       onChange={(e) => {
-                        console.log(e.target.value)
+
                         setManagerSearch(e.target.value);
                         setShowManagerDropdown(true);
                         if (!e.target.value) {
@@ -270,7 +259,7 @@ const AssignManager = () => {
                   {showManagerDropdown && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                        {loadingStaff&&   <div className="flex justify-center items-center py-8">
-                        <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                        <Spinner className="h-6 w-6 text-brand mr-2" />
                       </div>}
                       {staffs.length > 0 ? (
                         staffs.map((manager) => (
@@ -344,7 +333,7 @@ const AssignManager = () => {
                   {showBranchDropdown && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                        {loadingBrand&&   <div className="flex justify-center items-center py-8">
-                        <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                        <Spinner className="h-6 w-6 text-brand mr-2" />
                       </div>}
                       {branches.length > 0 ? (
                         branches.map((branch) => (
@@ -382,7 +371,7 @@ const AssignManager = () => {
 
             {/* Selected Info */}
             {(values.managerName || values.branchName) && (
-              <div className="bg-[#EE1E21]/5 p-6 rounded-lg mt-6 border border-[#EE1E21]/20">
+              <div className="bg-brand/5 p-6 rounded-lg mt-6 border border-brand/20">
                 <h3 className="font-medium text-gray-900 mb-3 text-lg">
                   Assignment Summary
                 </h3>
@@ -424,7 +413,7 @@ const AssignManager = () => {
                     !values.managerID ||
                     !values.branchID
                   }
-                  className={`flex-1 cursor-pointer hover:bg-[#cc1a1c] ${
+                  className={`flex-1 cursor-pointer hover:bg-brand-hover ${
                     status === "submitting" ||
                     !values.managerID ||
                     !values.branchID

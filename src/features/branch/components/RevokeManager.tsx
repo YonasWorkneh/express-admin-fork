@@ -11,6 +11,7 @@ import toast from "react-hot-toast";
 import api from "@/lib/api/api";
 import type { Branch, BranchListResponse, Pagination, Staff, StaffListResponse } from "@/types/types";
 import { Spinner } from "@/utils/spinner";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 
 const RevokeManager = () => {
@@ -27,9 +28,9 @@ const RevokeManager = () => {
   const [showBranchDropdown, setShowBranchDropdown] = useState(false);
 
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [, setLoading] = useState<boolean>(false);
   const [staffs, setStaffs] = useState<Staff[]>([]);
-  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [, setPagination] = useState<Pagination | null>(null);
   // const [searchText, setSearchText] = useState("");
 
   const [loadingBrand, setLoadingBrand] = useState(false);
@@ -43,7 +44,6 @@ const RevokeManager = () => {
     branchName: "",
   };
 
-console.log(pagination,loading)
 
   const featchStaffs = async () => {
     try {
@@ -56,11 +56,11 @@ console.log(pagination,loading)
       setPagination(staffs.data.pagination);
       // toast.success(staffs.data.message);
       setLoadingStaff(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingStaff(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -78,11 +78,11 @@ console.log(pagination,loading)
       const branch = await api.get<BranchListResponse>(`/branch?search=all:${branchSearch}`);
       setBranches(branch.data.data);
       setLoadingBrand(false);
-    } catch (error: any) {
+    } catch (error) {
       setLoadingBrand(false);
 
       const message =
-        error?.response?.data?.message ||
+        getApiErrorMessage(error) ||
         "Something went wrong. Please try again.";
       toast.error(message);
       console.error(error); // optional: log the full error
@@ -93,8 +93,8 @@ console.log(pagination,loading)
     featchBranch();
   }, [branchSearch]);
 
-  const handleSubmit = async (value: any) => {
-    console.log(initialValues, value);
+  const handleSubmit = async (value: typeof initialValues) => {
+
     try {
       setLoading(true);
       const data = { managerId: value?.managerID, branchId: value?.branchID };
@@ -102,8 +102,8 @@ console.log(pagination,loading)
       const res = await api.post("/branch/revoke-manager", data);
       toast.success(res.data?.message);
       navigate("/branch");
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Somethign went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Somethign went wrong!");
     } finally {
       setLoading(false);
     }
@@ -203,10 +203,10 @@ console.log(pagination,loading)
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">
@@ -270,7 +270,7 @@ console.log(pagination,loading)
                   {showManagerDropdown && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                        {loadingStaff&&   <div className="flex justify-center items-center py-8">
-                        <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                        <Spinner className="h-6 w-6 text-brand mr-2" />
                       </div>}
                       {staffs.length > 0 ? (
                         staffs.map((manager) => (
@@ -344,7 +344,7 @@ console.log(pagination,loading)
                   {showBranchDropdown && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                         {loadingBrand&&   <div className="flex justify-center items-center py-8">
-                        <Spinner className="h-6 w-6 text-[#EE1E21] mr-2" />
+                        <Spinner className="h-6 w-6 text-brand mr-2" />
                       </div>} 
                       {branches.length > 0 ? (
                         branches.map((branch) => (

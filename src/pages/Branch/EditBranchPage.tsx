@@ -14,6 +14,7 @@ import {  useNavigate, useParams } from "react-router-dom";
 import api from "@/lib/api/api";
 import toast from "react-hot-toast";
 import type { BranchDetailApi, BranchDetailResponse } from "@/types/types";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
 const EditBranchPage = () => {
   const [status] = useState<"idle" | "submitting" | "success" | "error">(
@@ -36,8 +37,7 @@ const EditBranchPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEditMode = !!id;
-  const [branch, setBranch] = useState<BranchDetailApi | null>(null);
-console.log(branch)
+  const [, setBranch] = useState<BranchDetailApi | null>(null);
 
 
   const featchBranch = async()=>{
@@ -62,11 +62,11 @@ console.log(branch)
       toast.success(res.data.message);
       setLoading(false)
 
-    } catch (error:any) {
+    } catch (error) {
       setLoading(false)
 
       const message =
-      error?.response?.data?.message || "Something went wrong. Please try again.";
+      getApiErrorMessage(error) || "Something went wrong. Please try again.";
     toast.error(message);
     console.error(error); // optional: log the full error
 
@@ -83,18 +83,17 @@ console.log(branch)
       <div className="max-w-4xl p-6 bg-white">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#EE1E21] mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
             <p className="text-gray-500">Loading branch data...</p>
           </div>
         </div>
       </div>
     );
   }
-  const handleSubmit = async (value: any) => {
-    console.log(initialValues, value);
+  const handleSubmit = async (value: typeof initialValues) => {
     try {
       setLoading(true);
-      let data:any = {
+      const data: Record<string, unknown> = {
         name: value?.name,
         location: value?.location,
         
@@ -110,8 +109,8 @@ console.log(branch)
       const res = await api.patch("/branch/"+id, data);
       toast.success(res.data?.message);
       navigate("/branch");
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Somethign went wrong!");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || "Somethign went wrong!");
     } finally {
       setLoading(false);
     }
@@ -135,15 +134,15 @@ console.log(branch)
               <div className="absolute h-full top-0 left-0 flex items-center">
                 <Button
                   type="button"
-                  className="!text-[#FADF4B] !size-[40px] bg-[#EE1E21] hover:bg-[#EE1E21] !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
+                  className="!text-brand-accent !size-[40px] bg-brand hover:bg-brand !rounded-full !p-0 !py-0 flex items-center justify-center !cursor-pointer"
                   onClick={() => navigate(-1)}
                 >
-                  <IoArrowBack className="text-[#FADF4B] text-lg" />
+                  <IoArrowBack className="text-brand-accent text-lg" />
                 </Button>
               </div>
               <div className="flex gap-5 items-center justify-center mb-6">
                 <div className="flex gap-4 items-center">
-                  <BsBuildingFillAdd className="text-3xl text-[#EE1E21]" />
+                  <BsBuildingFillAdd className="text-3xl text-brand" />
                   <h1 className="text-3xl font-medium text-gray-700">
                     {isEditMode ? "Edit Branch" : "Create New Branch"}
                   </h1>
@@ -285,7 +284,7 @@ console.log(branch)
                 <Button
                   type="submit"
                   disabled={status === "submitting"}
-                  className={`flex-1 cursor-pointer hover:bg-[#cc1a1c] ${
+                  className={`flex-1 cursor-pointer hover:bg-brand-hover ${
                     status === "submitting"
                       ? "disabled:opacity-70 disabled:cursor-not-allowed"
                       : ""
